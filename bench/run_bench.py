@@ -1,4 +1,4 @@
-"""Deterministic benchmark harness for PufferX."""
+"""Deterministic benchmark harness for TurboPuffer-Refined."""
 
 import argparse
 import json
@@ -161,7 +161,7 @@ def run_benchmark_suite(dataset: str, seed: int, smoke: bool = False) -> Dict[st
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Run PufferX benchmarks")
+    parser = argparse.ArgumentParser(description="Run TurboPuffer-Refined benchmarks")
     parser.add_argument("--dataset", default="synthetic", help="Dataset name")
     parser.add_argument("--seed", type=int, default=42, help="Random seed")
     parser.add_argument("--smoke", action="store_true", help="Run smoke test (small dataset)")
