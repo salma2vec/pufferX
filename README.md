@@ -20,7 +20,7 @@ see [ARCHITECTURE.md](docs/ARCHITECTURE.md) for details.
 
 ```bash
 pip install -e .
-pytest python-ref/turbopuffer/tests/
+pytest python-ref/pufferx/tests/
 python bench/run_bench.py --dataset synthetic --seed 42
 ```
 
