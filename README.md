@@ -24,12 +24,3 @@ pytest python-ref/pufferx/tests/
 python bench/run_bench.py --dataset synthetic --seed 42
 ```
 
-## docs
-
-- [ARCHITECTURE.md](docs/ARCHITECTURE.md) - system design
-- [DESIGN.md](docs/DESIGN.md) - design decisions and trade-offs
-- [TUNING.md](docs/TUNING.md) - performance tuning
-
-## license
-
-MIT
