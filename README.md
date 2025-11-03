@@ -8,11 +8,15 @@ combines vector similarity search (ivf index), full-text search (bm25 planned), 
 
 ## quick start
 
-```bash
+\`\`\`bash
 pip install -e .
 pytest python-ref/turbopuffer/tests/
 python bench/run_bench.py --dataset synthetic --seed 42
+<<<<<<< HEAD
 ```
+=======
+\`\`\`
+>>>>>>> 3901305 (docs: add architecture + design docs, update references to PufferX)
 
 ## license
 
