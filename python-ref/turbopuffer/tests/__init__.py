@@ -1,2 +1,2 @@
-# Tests for PufferX
+# Tests for TurboPuffer-Refined
 
