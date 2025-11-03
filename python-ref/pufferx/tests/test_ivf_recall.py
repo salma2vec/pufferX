@@ -2,8 +2,8 @@
 
 import numpy as np
 import pytest
-from turbopuffer.ivf_index import IVFIndex
-from turbopuffer.utils import l2_distance
+from pufferx.ivf_index import IVFIndex
+from pufferx.utils import l2_distance
 
 
 def brute_force_search(query: np.ndarray, vectors: np.ndarray, k: int = 10) -> list:

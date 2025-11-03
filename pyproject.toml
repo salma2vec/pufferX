@@ -3,14 +3,14 @@ requires = ["setuptools>=61.0", "wheel"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "turbopuffer-refined"
+name = "pufferx"
 version = "0.1.0"
 description = "Object-storage-first hybrid vector + full-text search engine"
 readme = "README.md"
 requires-python = ">=3.8"
 license = {text = "MIT"}
 authors = [
-    {name = "TurboPuffer-Refined Contributors"}
+    {name = "PufferX Contributors"}
 ]
 classifiers = [
     "Development Status :: 3 - Alpha",
@@ -41,10 +41,10 @@ s3 = [
 ]
 
 [project.scripts]
-turbopuffer-admin = "turbopuffer.admin:main"
+pufferx-admin = "pufferx.admin:main"
 
 [tool.pytest.ini_options]
-testpaths = ["python-ref/turbopuffer/tests"]
+testpaths = ["python-ref/pufferx/tests"]
 python_files = ["test_*.py"]
 python_classes = ["Test*"]
 python_functions = ["test_*"]

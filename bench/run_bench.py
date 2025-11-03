@@ -11,10 +11,10 @@ import sys
 # Add parent directory to path
 sys.path.insert(0, str(Path(__file__).parent.parent / "python-ref"))
 
-from turbopuffer.ivf_index import IVFIndex
-from turbopuffer.storage import LocalObjectStorageAdapter, Storage
-from turbopuffer.spfresh_hotindex import SPFreshHotIndex
-from turbopuffer.utils import seeded_rng
+from pufferx.ivf_index import IVFIndex
+from pufferx.storage import LocalObjectStorageAdapter, Storage
+from pufferx.spfresh_hotindex import SPFreshHotIndex
+from pufferx.utils import seeded_rng
 
 
 def generate_synthetic_dataset(n_vectors: int, dimension: int, seed: int = 42) -> np.ndarray:

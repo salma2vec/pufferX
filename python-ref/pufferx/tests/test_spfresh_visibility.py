@@ -2,9 +2,9 @@
 
 import numpy as np
 import pytest
-from turbopuffer.spfresh_hotindex import SPFreshHotIndex
-from turbopuffer.storage import LocalObjectStorageAdapter, Storage
-from turbopuffer.utils import l2_distance
+from pufferx.spfresh_hotindex import SPFreshHotIndex
+from pufferx.storage import LocalObjectStorageAdapter, Storage
+from pufferx.utils import l2_distance
 
 
 @pytest.fixture

@@ -37,7 +37,7 @@ class LocalObjectStorageAdapter(ObjectStorageAdapter):
 
     def __init__(self, base_path: Optional[str] = None):
         if base_path is None:
-            self.base_path = Path(tempfile.mkdtemp(prefix="turbopuffer_storage_"))
+            self.base_path = Path(tempfile.mkdtemp(prefix="pufferx_storage_"))
         else:
             self.base_path = Path(base_path)
             self.base_path.mkdir(parents=True, exist_ok=True)

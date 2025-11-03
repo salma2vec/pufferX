@@ -2,8 +2,8 @@
 
 import numpy as np
 import pytest
-from turbopuffer.storage import LocalObjectStorageAdapter, LocalCache, Storage
-from turbopuffer.io_formats import Manifest, ChunkHeader, serialize_vectors
+from pufferx.storage import LocalObjectStorageAdapter, LocalCache, Storage
+from pufferx.io_formats import Manifest, ChunkHeader, serialize_vectors
 
 
 def test_object_adapter_put_get():
