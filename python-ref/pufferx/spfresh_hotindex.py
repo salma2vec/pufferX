@@ -86,10 +86,10 @@ class SPFreshHotIndex:
                 return False
         return True
 
-    def flush_wal_to_storage(self, storage: Storage, wal_key: str) -> int:
+    def flush_wal_to_storage(self, storage: Storage, wal_key: str) -> Tuple[int, int]:
         """flush wal to storage, append to existing if present"""
         if not self.wal_entries:
-            return 0
+            return 0, 0
 
         wal_data = []
         for vector_id, vector, metadata, timestamp in self.wal_entries:
@@ -121,7 +121,7 @@ class SPFreshHotIndex:
             raise OSError(f"Failed to flush WAL to {wal_key}: {e}") from e
 
         self.wal_entries.clear()
-        return count
+        return count, len(wal_bytes)
 
     def get_flush_batch(self) -> List[Tuple[int, np.ndarray, Dict[str, Any]]]:
         """get all hot vectors for merging"""
