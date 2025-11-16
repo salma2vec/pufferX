@@ -15,6 +15,7 @@ from pufferx.ivf_index import IVFIndex
 from pufferx.storage import LocalObjectStorageAdapter, Storage
 from pufferx.spfresh_hotindex import SPFreshHotIndex
 from pufferx.utils import seeded_rng
+from pufferx.core import Server
 
 
 def generate_synthetic_dataset(n_vectors: int, dimension: int, seed: int = 42) -> np.ndarray:
@@ -60,6 +61,26 @@ def benchmark_ivf_index(
         "nlist": nlist,
         "nprobe": nprobe,
     }
+
+def benchmark_nprobe_sensitivity(vectors: np.ndarray, seed: int = 42) -> Dict[str, Any]:
+    """Run searches with nprobe in {8,16,32} and report avg and p99 ms."""
+    dimension = vectors.shape[1]
+    index = IVFIndex(dimension=dimension, nlist=512, seed=seed)
+    index.train(vectors, n_iter=10)
+    rng = seeded_rng(seed + 2)
+    queries = rng.normal(0, 1, size=(100, dimension)).astype(np.float32)
+    out: Dict[str, Any] = {}
+    for nprobe in (8, 16, 32):
+        times = []
+        for q in queries:
+            t0 = time.time()
+            _ = index.search(q, k=10, nprobe=nprobe)
+            times.append(time.time() - t0)
+        out[str(nprobe)] = {
+            "avg_ms": (sum(times) / len(times)) * 1000,
+            "p99_ms": sorted(times)[int(len(times) * 0.99)] * 1000,
+        }
+    return out
 
 
 def benchmark_hot_index(
@@ -156,6 +177,37 @@ def run_benchmark_suite(dataset: str, seed: int, smoke: bool = False) -> Dict[st
 
     print("Benchmarking storage...")
     results["storage"] = benchmark_storage(vectors, seed=seed)
+
+    print("Benchmarking hybrid (vector+text) cold vs warm...")
+    try:
+        server = Server()
+        ns = server.get_namespace(name="bench", dimension=dimension, nlist=64 if smoke else 256, max_hot_vectors=5000, seed=seed)
+        ns.train(vectors[: (n_vectors // 2)], n_iter=10)
+        # add some hot vectors
+        hot_ids = list(range(100))
+        ns.add_vectors(hot_ids, vectors[:100], metadata=[{"split": "hot"} for _ in hot_ids])
+        # add some documents
+        texts = [f"document number {i} with term quick {i%5}" for i in range(500)]
+        ns.add_documents(list(range(500)), texts, metadata=[{"grp": i % 2} for i in range(500)])
+        qvec = vectors[0]
+        # cold (clear cache by rebuilding storage cache)
+        ns.storage.cache.clear()
+        t0 = time.time()
+        _ = ns.search(qvec, k=10, nprobe=8, text_query="quick document")
+        cold_ms = (time.time() - t0) * 1000
+        # warm
+        t1 = time.time()
+        _ = ns.search(qvec, k=10, nprobe=8, text_query="quick document")
+        warm_ms = (time.time() - t1) * 1000
+        results["hybrid"] = {"cold_query_ms": cold_ms, "warm_query_ms": warm_ms}
+    except Exception as e:
+        results["hybrid"] = {"error": str(e)}
+
+    print("Benchmarking nprobe sensitivity (8/16/32)...")
+    try:
+        results["nprobe"] = benchmark_nprobe_sensitivity(vectors, seed=seed)
+    except Exception as e:
+        results["nprobe"] = {"error": str(e)}
 
     return results
 
