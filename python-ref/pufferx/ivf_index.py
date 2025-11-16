@@ -149,6 +149,17 @@ class IVFIndex:
         metadata_filter: Optional[Dict[str, Any]] = None,
     ) -> List[Tuple[int, float, Dict[str, Any]]]:
         """search: probe top nprobe clusters, scan vectors"""
+        results, _ = self.search_with_stats(query, k=k, nprobe=nprobe, metadata_filter=metadata_filter)
+        return results
+
+    def search_with_stats(
+        self,
+        query: np.ndarray,
+        k: int = 10,
+        nprobe: int = 16,
+        metadata_filter: Optional[Dict[str, Any]] = None,
+    ) -> Tuple[List[Tuple[int, float, Dict[str, Any]]], int]:
+        """search with stats: returns (results, scanned_candidates)"""
         if self.centroids is None:
             raise ValueError("Index not trained. Call train() first.")
         if query.shape != (self.dimension,):
@@ -167,7 +178,7 @@ class IVFIndex:
         clusters_to_probe = [cid for cid, _ in cluster_distances[:nprobe]]
         
         if not clusters_to_probe:
-            return []
+            return [], 0
 
         # scan vectors in probed clusters
         candidates = []
@@ -183,7 +194,8 @@ class IVFIndex:
                 candidates.append((vector_id, distance, self.vector_metadata.get(vector_id, {})))
 
         candidates.sort(key=lambda x: x[1])
-        return candidates[:k]
+        scanned = len(candidates)
+        return candidates[:k], scanned
 
     def _matches_filter(self, metadata: Dict[str, Any], filter_dict: Dict[str, Any]) -> bool:
         """equality matching only for now"""
@@ -206,7 +218,7 @@ class IVFIndex:
         header = ChunkHeader("centroids", {"nlist": self.nlist, "dimension": self.dimension})
         centroids_chunk = header.to_bytes() + centroids_data
         checksum = storage.put_chunk(f"{chunk_prefix}/centroids", centroids_chunk, "centroids")
-        chunks.append({"key": f"{chunk_prefix}/centroids", "checksum": checksum, "type": "centroids"})
+        chunks.append({"key": f"{chunk_prefix}/centroids", "checksum": checksum, "type": "centroids", "size": len(centroids_chunk)})
 
         for cluster_id, vectors_list in self.inverted_lists.items():
             if not vectors_list:
@@ -221,7 +233,16 @@ class IVFIndex:
 
             list_key = f"{chunk_prefix}/list_{cluster_id}"
             checksum = storage.put_chunk(list_key, list_chunk, "ivf_list")
-            chunks.append({"key": list_key, "checksum": checksum, "type": "ivf_list"})
+            chunks.append({"key": list_key, "checksum": checksum, "type": "ivf_list", "size": len(list_chunk)})
+
+            # store vector ids as a parallel chunk (persist-vector-ids)
+            import json as _json
+            ids_payload = _json.dumps({"cluster_id": int(cluster_id), "ids": [int(i) for i in vector_ids]}).encode("utf-8")
+            ids_header = ChunkHeader("ivf_ids", {"cluster_id": cluster_id, "count": len(vector_ids)})
+            ids_chunk = ids_header.to_bytes() + ids_payload
+            ids_key = f"{chunk_prefix}/list_{cluster_id}_ids"
+            checksum_ids = storage.put_chunk(ids_key, ids_chunk, "ivf_ids")
+            chunks.append({"key": ids_key, "checksum": checksum_ids, "type": "ivf_ids", "size": len(ids_chunk)})
 
         return {"chunks": chunks}
 
@@ -234,6 +255,17 @@ class IVFIndex:
         self.nlist = centroids.shape[0]
 
         self.inverted_lists = {i: [] for i in range(self.nlist)}
+        # prepare ids mapping from optional ids chunks
+        ids_by_cluster: Dict[int, List[int]] = {}
+        for chunk_info in chunk_metadata["chunks"]:
+            if chunk_info["type"] == "ivf_ids":
+                raw = storage.get_chunk(chunk_info["key"])
+                ids_header, ids_offset = ChunkHeader.from_bytes(raw)
+                import json as _json
+                payload = _json.loads(raw[ids_offset:].decode("utf-8"))
+                cid = int(payload.get("cluster_id"))
+                ids_by_cluster[cid] = [int(x) for x in payload.get("ids", [])]
+
         for chunk_info in chunk_metadata["chunks"]:
             if chunk_info["type"] == "ivf_list":
                 list_data = storage.get_chunk(chunk_info["key"])
@@ -241,7 +273,12 @@ class IVFIndex:
                 cluster_id = header.metadata["cluster_id"]
                 vectors = deserialize_vectors(list_data[offset:])
 
-                # note: vector_ids lost, using hash as temp id
-                for i, vector in enumerate(vectors):
-                    vector_id = hash((cluster_id, i))
-                    self.inverted_lists[cluster_id].append((vector_id, vector))
+                # load vector ids if available, else fall back to hashed ids
+                ids_for_cluster = ids_by_cluster.get(cluster_id)
+                if ids_for_cluster and len(ids_for_cluster) == vectors.shape[0]:
+                    for i, vector in enumerate(vectors):
+                        self.inverted_lists[cluster_id].append((int(ids_for_cluster[i]), vector))
+                else:
+                    for i, vector in enumerate(vectors):
+                        vector_id = hash((cluster_id, i))
+                        self.inverted_lists[cluster_id].append((vector_id, vector))
