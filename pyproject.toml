@@ -41,7 +41,7 @@ s3 = [
 ]
 
 [project.scripts]
-pufferx-admin = "pufferx.admin:main"
+pufferx = "pufferx.cli:main"
 
 [tool.pytest.ini_options]
 testpaths = ["python-ref/pufferx/tests"]
