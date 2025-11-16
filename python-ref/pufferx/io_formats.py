@@ -175,6 +175,20 @@ class Manifest:
     def get_total_size(self) -> int:
         return sum(c.get("size", 0) for c in self.chunks)
 
+    # helpers for v2-style tracking (optional)
+    def add_ivf_chunks(self, chunks: List[Dict[str, Any]]) -> None:
+        for c in chunks:
+            if c.get("type") in ("centroids", "ivf_list", "ivf_ids"):
+                self.add_chunk(c["key"], c.get("checksum", "unknown"), int(c.get("size", 1)), c["type"])
+
+    def add_bm25_chunks(self, chunks: List[Dict[str, Any]]) -> None:
+        for c in chunks:
+            if c.get("type") == "bm25_postings":
+                self.add_chunk(c["key"], c.get("checksum", "unknown"), int(c.get("size", 1)), c["type"])
+
+    def add_wal_segment(self, key: str, size: int, checksum: str = "") -> None:
+        self.add_chunk(key, checksum or "unknown", int(size if size > 0 else 1), "wal")
+
 
 def compute_checksum(data: bytes) -> str:
     """sha256 checksum"""
