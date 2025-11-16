@@ -62,13 +62,10 @@ pufferx search --ns demo --k 10 --nprobe 8 --text "quick fox"
 - `bench/run_bench.py --smoke` (fast) or default (larger)
 - Reports: IVF build/search, hot index latency, storage cold/warm, hybrid cold/warm, nprobe sensitivity (8/16/32)
 
-## Architecture
+## Notes
 
-- Object storage (S3-compatible) as source of truth
-- Local cache (LRU/FIFO) for hot chunks
-- IVF index: kmeans++ clustering, inverted lists per cluster (IDs persisted)
-- Hot index: in-memory buffer with WAL; async merge into IVF
-- Manifest: atomic updates; tracks IVF/BM25/WAL chunks with sizes
-
-See  and .
+- Object storage (S3-compatible) is the source of truth
+- Local NVMe cache for hot chunks
+- IVF inverted lists persist vector IDs
+- WAL-backed hot index merges into IVF asynchronously
 
