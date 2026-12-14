@@ -3,6 +3,7 @@ import copy
 import json
 import uuid
 import threading
+from contextlib import nullcontext
 import numpy as np
 
 from . import journal
@@ -26,7 +27,11 @@ class Namespace:
     """
 
     def __init__(self, name, dimension, storage, nlist=1024, max_hot_vectors=10000,
-                 seed=None, use_cosine=False, bm25_k1=1.2, bm25_b=0.75, bm25_stopwords=None):
+                 seed=None, use_cosine=False, bm25_k1=1.2, bm25_b=0.75, bm25_stopwords=None,
+                 _snapshot=None, _read_only=False, _locked=False):
+        self._provided_manifest = _snapshot
+        self._read_only = _read_only
+        self._snapshot_manifest_key = None
         self.name = name
         self.storage = storage
         self.dimension = positive_int(dimension, "dimension")
@@ -46,7 +51,7 @@ class Namespace:
         self._set_distance()
         self._operation_lock = threading.RLock()
         self._write_depth = 0
-        with storage_lock(self.storage):
+        with (nullcontext() if _locked else storage_lock(self.storage)):
             self._restore()
             self._storage_token = generation(self.storage)
 
@@ -71,7 +76,7 @@ class Namespace:
         self._set_distance()
 
     def _restore(self):
-        manifest = self.storage.get_manifest()
+        manifest = self._provided_manifest if self._provided_manifest is not None else self.storage.get_manifest()
         if manifest is not None:
             if manifest.namespace != self.name:
                 raise ValueError("Manifest namespace mismatch")
@@ -91,6 +96,7 @@ class Namespace:
             self._last_seq = self._snapshot_seq = state["last_seq"]
             self._snapshot_anchor = state.get("wal_anchor")
             self._idempotency = state.get("idempotency", {})
+            self._snapshot_manifest_key = state.get("snapshot_key")
             self._trained = bool(state["trained"])
             if self._trained:
                 self.ivf_index = IVFIndex(self.dimension, self.nlist, seed=self.seed)
@@ -99,6 +105,8 @@ class Namespace:
                 self.ivf_index.load_from_storage(self.storage, state["ivf_prefix"], {"chunks": ivf_chunks})
             self.bm25_index.load_from_storage(self.storage, state["bm25_prefix"],
                                               {"chunks": manifest.find_chunks_by_type("bm25_postings")})
+        if self._read_only:
+            return
         head = journal.read_head(self.storage)
         if head is not None:
             if manifest is None:
@@ -330,13 +338,18 @@ class Namespace:
         chunks.append({"key": wal_key, "checksum": wal_checksum, "size": len(applied), "type": "wal"})
         state = {"version": 2, "config": self._config(), "last_seq": self._last_seq,
                  "wal_anchor": self._wal_head, "idempotency": self._idempotency,
+                 "snapshot_key": f"{prefix}/manifest.json",
                  "trained": self._trained, "ivf_prefix": f"{prefix}/ivf", "bm25_prefix": f"{prefix}/bm25"}
         raw = json.dumps(state, allow_nan=False, sort_keys=True).encode()
         key = f"{prefix}/state.json"
         checksum = self.storage.put_chunk(key, raw, "namespace_state")
         chunks.append({"key": key, "checksum": checksum, "size": len(raw), "type": "namespace_state"})
         # The previous manifest remains usable until this final atomic publication.
-        self.storage.put_manifest(Manifest(self.name, chunks))
+        manifest = Manifest(self.name, chunks)
+        manifest_key = f"{prefix}/manifest.json"
+        self.storage.put_chunk(manifest_key, manifest.to_json().encode(), "snapshot_manifest")
+        self.storage.put_manifest(manifest)
+        self._snapshot_manifest_key = manifest_key
         self.ivf_index = candidate
         self.hot_index.clear()
         self._snapshot_seq = self._last_seq
@@ -344,6 +357,46 @@ class Namespace:
         self._journal = []
         # Old WAL entries are harmless: restore skips sequences included in the snapshot.
         # The next write replaces them. Old snapshot objects await explicit future GC.
+
+    def list_snapshots(self):
+        from .snapshots import read_pins
+        return copy.deepcopy(read_pins(self.storage))
+
+    @writing
+    def checkpoint(self, label):
+        from .snapshots import check_label, read_pins
+        check_label(label)
+        pins = read_pins(self.storage)
+        if label in pins:
+            raise ValueError("checkpoint label already exists; choose a new label")
+        self.flush_hot_index()
+        raw = self.storage.get_chunk(self._snapshot_manifest_key)
+        pins[label] = {"manifest_key": self._snapshot_manifest_key,
+                       "sha256": compute_checksum(raw), "seq": self._snapshot_seq}
+        self.storage.put_chunk("pins.json", journal.encode({"version": 1, "pins": pins}), "snapshot_pins")
+        return copy.deepcopy(pins[label])
+
+    @writing
+    def drop_checkpoint(self, label):
+        from .snapshots import check_label, read_pins
+        check_label(label)
+        pins = read_pins(self.storage)
+        if label not in pins:
+            raise KeyError(label)
+        del pins[label]
+        self.storage.put_chunk("pins.json", journal.encode({"version": 1, "pins": pins}), "snapshot_pins")
+
+    def open_snapshot(self, label):
+        from .snapshots import read_pins, check_label
+        check_label(label)
+        with storage_lock(self.storage):
+            pin = read_pins(self.storage)[label]
+            raw = self.storage.get_chunk(pin["manifest_key"])
+            if compute_checksum(raw) != pin["sha256"]:
+                raise ValueError("pinned snapshot manifest checksum mismatch")
+            manifest = Manifest.from_json(raw.decode())
+            storage = Storage(self.storage.object_adapter, LocalCache(), self.name)
+            return Namespace(self.name, self.dimension, storage, _snapshot=manifest, _read_only=True, _locked=True)
 
 
 class Server:
