@@ -363,6 +363,16 @@ class Namespace:
         # Old WAL entries are harmless: restore skips sequences included in the snapshot.
         # The next write replaces them. Old snapshot objects await explicit future GC.
 
+    def partition_health(self):
+        from .partitioning import partition_health
+        with self._operation_lock:
+            return partition_health(self)
+
+    @writing
+    def rebuild(self, **options):
+        from .partitioning import rebuild
+        return rebuild(self, **options)
+
     @writing
     def garbage_plan(self):
         from .maintenance import plan_gc
