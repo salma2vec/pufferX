@@ -34,6 +34,7 @@ def search_report(namespace, query, k=10, *, nprobe=16, exact=False, max_distanc
     scores = {}
     stats = {'distance_evaluations': 0, 'centroid_evaluations': 0, 'vector_evaluations': 0,
              'list_expansions': 0, 'rows_examined': 0, 'eligible_vectors': len(eligible),
+             'metadata_rows_tested': (len(hot) + (len(set(cold._locations) - set(hot)) if cold is not None else 0)) if metadata_filter else 0,
              'snapshot_seq': namespace._snapshot_seq, 'visible_seq': namespace._last_seq}
     exhausted = False
     class Exhausted(Exception):

@@ -1,30 +1,50 @@
 # PufferX
 
-Vector search + BM25 text search, with a journaled write buffer and recoverable snapshots.
+Hybrid vector + BM25 retrieval with observable commit, recovery and query-work
+boundaries. PufferX combines an exact hot buffer, an IVF cold index, equality
+metadata filters and reciprocal-rank fusion.
 
-PufferX combines an in-memory IVF index, equality metadata filters, and reciprocal-rank fusion. New writes enter a hot buffer and shadow older records by external ID. A synchronous flush merges them into immutable snapshot chunks, then publishes the manifest last.
+Mixed vector/text transactions stage their changes before writing immutable,
+SHA-256-linked journal records. A small atomic pointer publishes the transaction.
+Persistent idempotency keys resolve retries, including lost acknowledgements.
+Local POSIX operation locks + generation checks reject stale writers.
 
-Successful namespace writes update a JSON journal before becoming visible. A fresh server checks snapshot sizes and SHA-256 hashes, restores configuration and external IDs, and replays journal entries newer than the snapshot watermark. The local storage adapter uses atomic file replacement.
+Flushes merge hot changes into immutable snapshots. Named checkpoints expose
+read-only historical views. Compaction and explicit mark-and-sweep plans retain
+current data, pinned snapshots and unflushed journal records. Centroid rebuilds
+publish a new snapshot without changing external IDs or logical data.
 
 ## Run
 
-Python 3.10+:
+Python 3.10+, NumPy and scikit-learn; local writer fencing requires POSIX.
 
 ```bash
 python -m pip install -e . pytest
-python examples/quickstart.py
-python bench/run_bench.py --smoke --seed 42
 python -m pytest -q
+python examples/quickstart.py
+python -m pufferx.operations experiment --output benchmarks/new-run
 ```
 
-The quick start exercises vector + text search, flush, reopen, and replay of an unflushed update. The `pufferx` CLI also supports training, insertion, and search against an explicit storage directory.
+The JSON operational CLI accepts real transaction/query files, checkpoint labels,
+rebuild requests and reviewable garbage-collection plans. The original seeded
+`pufferx` demo CLI remains available. See [operations](docs/OPERATIONS.md).
 
-Training fits centroids only; call `add_vectors()` to insert records. Existing IDs are upserts. Reopen stored namespaces without retraining. `nprobe` controls IVF search work; probing every list permits exact vector ranking.
+## Evidence and scope
 
-## Verified behavior
+The [retained experiment](benchmarks/durable_lifecycle_v1/README.md) exercises
+40 storage-write failure boundaries, two abrupt child-process exits and 144
+lifecycle queries. Recovery preserves complete transactions; every full-probe
+result and exact report agrees with an independent logical oracle. Single-list
+probing averages 0.619 recall@5 with a minimum of 0.0.
 
-[CI passed 36 tests on Python 3.10 and 3.12](https://github.com/salma2vec/pufferX/actions/runs/49376433002), including update shadowing, malformed inputs, failed snapshot publication, and journal recovery. The benchmark restored and verified **1,000 external IDs**. Demo runs and wheel builds also passed.
+Queries reside in RAM; flushes and rebuilds are synchronous. Transactions stage
+full index copies. Reported distance counts exclude metadata and text-scoring
+work, which is reported separately. Hybrid reports expose each rank contribution
+and the candidate-pool limit. Full-probe exactness applies to vector ranking.
 
-Scope: one writer per namespace, synchronous flushes, and RAM-resident queries. The optional S3 adapter is implemented; retained end-to-end evidence covers local storage. Snapshots have no automatic garbage collection, and there is no delete API.
+Retained evidence covers local storage. External adapters still require a
+separately enforced single writer; no distributed or hardware power-loss
+validation is claimed.
 
-[Lifecycle example](examples/quickstart.py) / [Reproducible benchmark](bench/run_bench.py) / [Package metadata](pyproject.toml).
+[Research](docs/RESEARCH.md) / [Lifecycle example](examples/quickstart.py) /
+[Package metadata](pyproject.toml).

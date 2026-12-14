@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "pufferx"
-version = "0.2.0"
+version = "0.3.0"
 description = "Object-storage-first hybrid vector + full-text search engine"
 readme = "README.md"
 requires-python = ">=3.10"
@@ -40,6 +40,7 @@ s3 = [
 
 [project.scripts]
 pufferx = "pufferx.cli:main"
+pufferx-ops = "pufferx.operations:main"
 
 [tool.setuptools.packages.find]
 where = ["python-ref"]

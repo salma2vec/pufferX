@@ -12,3 +12,10 @@ Durability experiments inject failures before/after individual storage writes
 and reopen from the last committed pointer. They test software recovery under
 the local adapter's atomic replacement contract, not power-failure behavior,
 distributed object-store consistency or persistent-memory hardware.
+
+[SQLite's atomic-commit discussion](https://www.sqlite.org/atomiccommit.html)
+provides the engineering distinction between staged state, a publication point,
+locking and assumptions about filesystem flushes. PufferX uses its own immutable
+record protocol, not SQLite's rollback-journal implementation. The source and
+[retained failure matrix](../benchmarks/durable_lifecycle_v1/README.md) identify
+exactly which boundaries were tested and which durability assumptions remain.

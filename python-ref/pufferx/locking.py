@@ -62,3 +62,11 @@ def writing(function):
                 self._storage_token = generation(self.storage)
                 return result
     return guarded
+
+
+def reading(function):
+    @wraps(function)
+    def guarded(self, *args, **kwargs):
+        with self._operation_lock:
+            return function(self, *args, **kwargs)
+    return guarded

@@ -23,5 +23,6 @@ jobs:
       - run: python -m pytest -q
       - run: python examples/quickstart.py
       - run: python bench/run_bench.py --smoke --seed 42
+      - run: python -m pufferx.operations experiment --output benchmark-ci --steps 12
       - run: python -m pip wheel . --no-deps -w dist
 

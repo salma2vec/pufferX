@@ -7,7 +7,7 @@ from contextlib import nullcontext
 import numpy as np
 
 from . import journal
-from .locking import storage_lock, generation, writing
+from .locking import storage_lock, generation, writing, reading
 from .storage import Storage, LocalObjectStorageAdapter, LocalCache
 from .ivf_index import IVFIndex
 from .spfresh_hotindex import SPFreshHotIndex
@@ -284,6 +284,7 @@ class Namespace:
         with self._operation_lock:
             return search_report(self, query, k, **options)
 
+    @reading
     def search(self, query, k=10, nprobe=16, metadata_filter=None, text_query=None):
         query = query_vector(query, self.dimension)
         k = positive_int(k, "k")
