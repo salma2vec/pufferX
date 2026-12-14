@@ -2,9 +2,11 @@
 import copy
 import json
 import uuid
+import threading
 import numpy as np
 
 from . import journal
+from .locking import storage_lock, generation, writing
 from .storage import Storage, LocalObjectStorageAdapter, LocalCache
 from .ivf_index import IVFIndex
 from .spfresh_hotindex import SPFreshHotIndex
@@ -42,7 +44,11 @@ class Namespace:
         self._snapshot_anchor = None
         self._idempotency = {}
         self._set_distance()
-        self._restore()
+        self._operation_lock = threading.RLock()
+        self._write_depth = 0
+        with storage_lock(self.storage):
+            self._restore()
+            self._storage_token = generation(self.storage)
 
     def _set_distance(self):
         self.hot_index.distance_fn = cosine_distance if self.use_cosine else l2_distance
@@ -80,7 +86,9 @@ class Namespace:
             if state.get("version") not in (1, 2):
                 raise ValueError("Unsupported namespace state version")
             self._apply_config(state["config"])
-            self._last_seq = self._snapshot_seq = int(state["last_seq"])
+            if type(state["last_seq"]) is not int or state["last_seq"] < 0:
+                raise ValueError("invalid snapshot sequence")
+            self._last_seq = self._snapshot_seq = state["last_seq"]
             self._snapshot_anchor = state.get("wal_anchor")
             self._idempotency = state.get("idempotency", {})
             self._trained = bool(state["trained"])
@@ -102,6 +110,8 @@ class Namespace:
                 self._journal.append(entry)
             self._wal_head = head["pointer"]
             return
+        if self._snapshot_anchor is not None:
+            raise ValueError("snapshot references a missing journal head")
         try:
             raw = self.storage.get_chunk("wal.json")
         except KeyError:
@@ -125,6 +135,7 @@ class Namespace:
             self._last_seq = seq
             self._journal.append(entry)
 
+    @writing
     def _record(self, kind, payload):
         entry = {"seq": self._last_seq + 1, "kind": kind, **payload}
         # Validate and apply to staged indexes before publishing any bytes.
@@ -196,6 +207,7 @@ class Namespace:
         if ids:
             self._record("documents", {"ids": ids, "texts": texts, "metadata": metas})
 
+    @writing
     def transaction(self, *, vectors=None, documents=None, delete_vectors=(), delete_documents=(), idempotency_key=None):
         """Atomically delete then upsert vector/text batches under one WAL sequence.
 
@@ -242,6 +254,7 @@ class Namespace:
         if vector_ids or document_ids:
             self._record("delete", {"vector_ids": vector_ids, "document_ids": document_ids})
 
+    @writing
     def train(self, vectors, n_iter=20):
         """Fit centroids only, then snapshot existing writes. Training rows are not inserted."""
         values = self._normalize(vector_batch(vectors, self.dimension))
@@ -293,6 +306,7 @@ class Namespace:
         return [(vid, -score, copy.deepcopy(metas[vid]))
                 for vid, score in sorted(scores.items(), key=lambda row: (-row[1], row[0]))[:k]]
 
+    @writing
     def flush_hot_index(self):
         """Publish a durable cold snapshot. Failed writes leave the hot state and WAL intact."""
         batch = self.hot_index.get_flush_batch()
