@@ -279,6 +279,11 @@ class Namespace:
             self.ivf_index, self._trained, self.nlist = previous
             raise
 
+    def search_report(self, query, k=10, **options):
+        from .retrieval import search_report
+        with self._operation_lock:
+            return search_report(self, query, k, **options)
+
     def search(self, query, k=10, nprobe=16, metadata_filter=None, text_query=None):
         query = query_vector(query, self.dimension)
         k = positive_int(k, "k")
