@@ -89,6 +89,16 @@ class IVFIndex:
             self._locations[vid] = cid
             self.vector_metadata[vid] = meta
 
+    def delete(self, ids):
+        ids = set(ids)
+        present = ids & self._locations.keys()
+        for cid in {self._locations[i] for i in present}:
+            self.inverted_lists[cid] = [(i, v) for i, v in self.inverted_lists[cid] if i not in present]
+        for i in present:
+            del self._locations[i]
+            self.vector_metadata.pop(i, None)
+        return len(present)
+
     def _find_nearest_cluster(self, vector):
         if self.centroids is None:
             raise ValueError("Index not trained")

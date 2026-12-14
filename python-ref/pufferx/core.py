@@ -145,6 +145,11 @@ class Namespace:
                     raise RuntimeError("Hot-index capacity invariant violated")
         elif entry["kind"] == "documents":
             self.bm25_index.add_documents(entry["ids"], entry["texts"], entry["metadata"])
+        elif entry["kind"] == "delete":
+            self.hot_index.delete(entry["vector_ids"])
+            if self.ivf_index is not None:
+                self.ivf_index.delete(entry["vector_ids"])
+            self.bm25_index.delete(entry["document_ids"])
         else:
             raise ValueError("Unknown WAL operation")
 
@@ -169,6 +174,13 @@ class Namespace:
             raise ValueError("texts must be strings")
         if ids:
             self._record("documents", {"ids": ids, "texts": texts, "metadata": metas})
+
+    def delete(self, vector_ids=(), document_ids=()):
+        vector_ids, document_ids = list(vector_ids), list(document_ids)
+        vector_ids, _ = ids_and_metadata(vector_ids, len(vector_ids))
+        document_ids, _ = ids_and_metadata(document_ids, len(document_ids))
+        if vector_ids or document_ids:
+            self._record("delete", {"vector_ids": vector_ids, "document_ids": document_ids})
 
     def train(self, vectors, n_iter=20):
         """Fit centroids only, then snapshot existing writes. Training rows are not inserted."""

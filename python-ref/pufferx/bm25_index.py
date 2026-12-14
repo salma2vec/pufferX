@@ -132,6 +132,21 @@ class BM25Index:
         self.df = {term: len(docs) for term, docs in self.postings.items()}
         self.avgdl = (sum(self.doc_len.values()) / self.N) if self.N > 0 else 0.0
 
+    def delete(self, ids):
+        present = set(ids) & self.doc_len.keys()
+        for i in present:
+            del self.doc_len[i]
+            self._metadata.pop(i, None)
+        for term in list(self.postings):
+            for i in present:
+                self.postings[term].pop(i, None)
+            if not self.postings[term]:
+                del self.postings[term]
+        self.N = len(self.doc_len)
+        self.df = {term: len(rows) for term, rows in self.postings.items()}
+        self.avgdl = sum(self.doc_len.values()) / self.N if self.N else 0.
+        return len(present)
+
     def search(
         self,
         query_text: str,

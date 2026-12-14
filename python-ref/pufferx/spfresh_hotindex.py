@@ -132,6 +132,14 @@ class SPFreshHotIndex:
         """get all hot vectors for merging"""
         return [(vid, vec.copy(), copy.deepcopy(meta)) for vid, vec, meta, _ in self.hot_vectors]
 
+    def delete(self, ids):
+        ids = set(ids)
+        before = len(self.hot_vectors)
+        self.hot_vectors = [row for row in self.hot_vectors if row[0] not in ids]
+        self.vector_index = {row[0]: i for i, row in enumerate(self.hot_vectors)}
+        self.wal_entries = deque(row for row in self.wal_entries if row[0] not in ids)
+        return before - len(self.hot_vectors)
+
     def clear(self):
         """clear after successful flush"""
         self.hot_vectors.clear()
