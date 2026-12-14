@@ -1,0 +1,3084 @@
+[
+  {
+    "step": 0,
+    "filter_group": null,
+    "nprobe": 1,
+    "recall_at_5": 1.0,
+    "status": "exact",
+    "distance_evaluations": 4,
+    "result_ids": [
+      13,
+      36,
+      29,
+      3
+    ],
+    "oracle_ids": [
+      13,
+      36,
+      29,
+      3
+    ]
+  },
+  {
+    "step": 0,
+    "filter_group": null,
+    "nprobe": 999,
+    "recall_at_5": 1.0,
+    "status": "exact",
+    "distance_evaluations": 4,
+    "result_ids": [
+      13,
+      36,
+      29,
+      3
+    ],
+    "oracle_ids": [
+      13,
+      36,
+      29,
+      3
+    ]
+  },
+  {
+    "step": 0,
+    "filter_group": 1,
+    "nprobe": 1,
+    "recall_at_5": 1.0,
+    "status": "exact",
+    "distance_evaluations": 1,
+    "result_ids": [
+      13
+    ],
+    "oracle_ids": [
+      13
+    ]
+  },
+  {
+    "step": 0,
+    "filter_group": 1,
+    "nprobe": 999,
+    "recall_at_5": 1.0,
+    "status": "exact",
+    "distance_evaluations": 1,
+    "result_ids": [
+      13
+    ],
+    "oracle_ids": [
+      13
+    ]
+  },
+  {
+    "step": 1,
+    "filter_group": null,
+    "nprobe": 1,
+    "recall_at_5": 1.0,
+    "status": "exact",
+    "distance_evaluations": 9,
+    "result_ids": [
+      36,
+      29,
+      41,
+      10,
+      26
+    ],
+    "oracle_ids": [
+      36,
+      29,
+      41,
+      10,
+      26
+    ]
+  },
+  {
+    "step": 1,
+    "filter_group": null,
+    "nprobe": 999,
+    "recall_at_5": 1.0,
+    "status": "exact",
+    "distance_evaluations": 9,
+    "result_ids": [
+      36,
+      29,
+      41,
+      10,
+      26
+    ],
+    "oracle_ids": [
+      36,
+      29,
+      41,
+      10,
+      26
+    ]
+  },
+  {
+    "step": 1,
+    "filter_group": 1,
+    "nprobe": 1,
+    "recall_at_5": 1.0,
+    "status": "exact",
+    "distance_evaluations": 4,
+    "result_ids": [
+      13,
+      28,
+      10,
+      19
+    ],
+    "oracle_ids": [
+      13,
+      28,
+      10,
+      19
+    ]
+  },
+  {
+    "step": 1,
+    "filter_group": 1,
+    "nprobe": 999,
+    "recall_at_5": 1.0,
+    "status": "exact",
+    "distance_evaluations": 4,
+    "result_ids": [
+      13,
+      28,
+      10,
+      19
+    ],
+    "oracle_ids": [
+      13,
+      28,
+      10,
+      19
+    ]
+  },
+  {
+    "step": 2,
+    "filter_group": null,
+    "nprobe": 1,
+    "recall_at_5": 1.0,
+    "status": "exact",
+    "distance_evaluations": 13,
+    "result_ids": [
+      10,
+      13,
+      28,
+      19,
+      29
+    ],
+    "oracle_ids": [
+      10,
+      13,
+      28,
+      19,
+      29
+    ]
+  },
+  {
+    "step": 2,
+    "filter_group": null,
+    "nprobe": 999,
+    "recall_at_5": 1.0,
+    "status": "exact",
+    "distance_evaluations": 13,
+    "result_ids": [
+      10,
+      13,
+      28,
+      19,
+      29
+    ],
+    "oracle_ids": [
+      10,
+      13,
+      28,
+      19,
+      29
+    ]
+  },
+  {
+    "step": 2,
+    "filter_group": 1,
+    "nprobe": 1,
+    "recall_at_5": 1.0,
+    "status": "exact",
+    "distance_evaluations": 5,
+    "result_ids": [
+      10,
+      19,
+      13,
+      28,
+      25
+    ],
+    "oracle_ids": [
+      10,
+      19,
+      13,
+      28,
+      25
+    ]
+  },
+  {
+    "step": 2,
+    "filter_group": 1,
+    "nprobe": 999,
+    "recall_at_5": 1.0,
+    "status": "exact",
+    "distance_evaluations": 5,
+    "result_ids": [
+      10,
+      19,
+      13,
+      28,
+      25
+    ],
+    "oracle_ids": [
+      10,
+      19,
+      13,
+      28,
+      25
+    ]
+  },
+  {
+    "step": 3,
+    "filter_group": null,
+    "nprobe": 1,
+    "recall_at_5": 1.0,
+    "status": "exact",
+    "distance_evaluations": 16,
+    "result_ids": [
+      10,
+      41,
+      13,
+      28,
+      19
+    ],
+    "oracle_ids": [
+      10,
+      41,
+      13,
+      28,
+      19
+    ]
+  },
+  {
+    "step": 3,
+    "filter_group": null,
+    "nprobe": 999,
+    "recall_at_5": 1.0,
+    "status": "exact",
+    "distance_evaluations": 16,
+    "result_ids": [
+      10,
+      41,
+      13,
+      28,
+      19
+    ],
+    "oracle_ids": [
+      10,
+      41,
+      13,
+      28,
+      19
+    ]
+  },
+  {
+    "step": 3,
+    "filter_group": 1,
+    "nprobe": 1,
+    "recall_at_5": 1.0,
+    "status": "exact",
+    "distance_evaluations": 6,
+    "result_ids": [
+      19,
+      10,
+      25,
+      13,
+      1
+    ],
+    "oracle_ids": [
+      19,
+      10,
+      25,
+      13,
+      1
+    ]
+  },
+  {
+    "step": 3,
+    "filter_group": 1,
+    "nprobe": 999,
+    "recall_at_5": 1.0,
+    "status": "exact",
+    "distance_evaluations": 6,
+    "result_ids": [
+      19,
+      10,
+      25,
+      13,
+      1
+    ],
+    "oracle_ids": [
+      19,
+      10,
+      25,
+      13,
+      1
+    ]
+  },
+  {
+    "step": 4,
+    "filter_group": null,
+    "nprobe": 1,
+    "recall_at_5": 1.0,
+    "status": "exact",
+    "distance_evaluations": 13,
+    "result_ids": [
+      28,
+      10,
+      1,
+      19,
+      26
+    ],
+    "oracle_ids": [
+      28,
+      10,
+      1,
+      19,
+      26
+    ]
+  },
+  {
+    "step": 4,
+    "filter_group": null,
+    "nprobe": 999,
+    "recall_at_5": 1.0,
+    "status": "exact",
+    "distance_evaluations": 13,
+    "result_ids": [
+      28,
+      10,
+      1,
+      19,
+      26
+    ],
+    "oracle_ids": [
+      28,
+      10,
+      1,
+      19,
+      26
+    ]
+  },
+  {
+    "step": 4,
+    "filter_group": 1,
+    "nprobe": 1,
+    "recall_at_5": 1.0,
+    "status": "exact",
+    "distance_evaluations": 5,
+    "result_ids": [
+      19,
+      10,
+      1,
+      28,
+      25
+    ],
+    "oracle_ids": [
+      19,
+      10,
+      1,
+      28,
+      25
+    ]
+  },
+  {
+    "step": 4,
+    "filter_group": 1,
+    "nprobe": 999,
+    "recall_at_5": 1.0,
+    "status": "exact",
+    "distance_evaluations": 5,
+    "result_ids": [
+      19,
+      10,
+      1,
+      28,
+      25
+    ],
+    "oracle_ids": [
+      19,
+      10,
+      1,
+      28,
+      25
+    ]
+  },
+  {
+    "step": 5,
+    "filter_group": null,
+    "nprobe": 1,
+    "recall_at_5": 0.4,
+    "status": "approximate",
+    "distance_evaluations": 10,
+    "result_ids": [
+      11,
+      19,
+      32,
+      10,
+      35
+    ],
+    "oracle_ids": [
+      11,
+      19,
+      26,
+      36,
+      2
+    ]
+  },
+  {
+    "step": 5,
+    "filter_group": null,
+    "nprobe": 999,
+    "recall_at_5": 1.0,
+    "status": "exact",
+    "distance_evaluations": 17,
+    "result_ids": [
+      11,
+      19,
+      26,
+      36,
+      2
+    ],
+    "oracle_ids": [
+      11,
+      19,
+      26,
+      36,
+      2
+    ]
+  },
+  {
+    "step": 5,
+    "filter_group": 1,
+    "nprobe": 1,
+    "recall_at_5": 0.2,
+    "status": "approximate",
+    "distance_evaluations": 3,
+    "result_ids": [
+      1
+    ],
+    "oracle_ids": [
+      1,
+      19,
+      28,
+      10,
+      25
+    ]
+  },
+  {
+    "step": 5,
+    "filter_group": 1,
+    "nprobe": 999,
+    "recall_at_5": 1.0,
+    "status": "exact",
+    "distance_evaluations": 7,
+    "result_ids": [
+      1,
+      19,
+      28,
+      10,
+      25
+    ],
+    "oracle_ids": [
+      1,
+      19,
+      28,
+      10,
+      25
+    ]
+  },
+  {
+    "step": 6,
+    "filter_group": null,
+    "nprobe": 1,
+    "recall_at_5": 0.8,
+    "status": "approximate",
+    "distance_evaluations": 11,
+    "result_ids": [
+      9,
+      26,
+      3,
+      25,
+      1
+    ],
+    "oracle_ids": [
+      9,
+      26,
+      11,
+      3,
+      25
+    ]
+  },
+  {
+    "step": 6,
+    "filter_group": null,
+    "nprobe": 999,
+    "recall_at_5": 1.0,
+    "status": "exact",
+    "distance_evaluations": 18,
+    "result_ids": [
+      9,
+      26,
+      11,
+      3,
+      25
+    ],
+    "oracle_ids": [
+      9,
+      26,
+      11,
+      3,
+      25
+    ]
+  },
+  {
+    "step": 6,
+    "filter_group": 1,
+    "nprobe": 1,
+    "recall_at_5": 0.4,
+    "status": "approximate",
+    "distance_evaluations": 4,
+    "result_ids": [
+      1,
+      25
+    ],
+    "oracle_ids": [
+      28,
+      1,
+      25,
+      19,
+      10
+    ]
+  },
+  {
+    "step": 6,
+    "filter_group": 1,
+    "nprobe": 999,
+    "recall_at_5": 1.0,
+    "status": "exact",
+    "distance_evaluations": 7,
+    "result_ids": [
+      28,
+      1,
+      25,
+      19,
+      10
+    ],
+    "oracle_ids": [
+      28,
+      1,
+      25,
+      19,
+      10
+    ]
+  },
+  {
+    "step": 7,
+    "filter_group": null,
+    "nprobe": 1,
+    "recall_at_5": 1.0,
+    "status": "approximate",
+    "distance_evaluations": 17,
+    "result_ids": [
+      10,
+      17,
+      1,
+      41,
+      28
+    ],
+    "oracle_ids": [
+      10,
+      17,
+      1,
+      41,
+      28
+    ]
+  },
+  {
+    "step": 7,
+    "filter_group": null,
+    "nprobe": 999,
+    "recall_at_5": 1.0,
+    "status": "exact",
+    "distance_evaluations": 21,
+    "result_ids": [
+      10,
+      17,
+      1,
+      41,
+      28
+    ],
+    "oracle_ids": [
+      10,
+      17,
+      1,
+      41,
+      28
+    ]
+  },
+  {
+    "step": 7,
+    "filter_group": 1,
+    "nprobe": 1,
+    "recall_at_5": 0.6,
+    "status": "approximate",
+    "distance_evaluations": 7,
+    "result_ids": [
+      1,
+      10,
+      25,
+      34,
+      4
+    ],
+    "oracle_ids": [
+      1,
+      19,
+      10,
+      25,
+      28
+    ]
+  },
+  {
+    "step": 7,
+    "filter_group": 1,
+    "nprobe": 999,
+    "recall_at_5": 1.0,
+    "status": "exact",
+    "distance_evaluations": 9,
+    "result_ids": [
+      1,
+      19,
+      10,
+      25,
+      28
+    ],
+    "oracle_ids": [
+      1,
+      19,
+      10,
+      25,
+      28
+    ]
+  },
+  {
+    "step": 8,
+    "filter_group": null,
+    "nprobe": 1,
+    "recall_at_5": 1.0,
+    "status": "approximate",
+    "distance_evaluations": 20,
+    "result_ids": [
+      1,
+      17,
+      2,
+      9,
+      10
+    ],
+    "oracle_ids": [
+      1,
+      17,
+      2,
+      9,
+      10
+    ]
+  },
+  {
+    "step": 8,
+    "filter_group": null,
+    "nprobe": 999,
+    "recall_at_5": 1.0,
+    "status": "exact",
+    "distance_evaluations": 26,
+    "result_ids": [
+      1,
+      17,
+      2,
+      9,
+      10
+    ],
+    "oracle_ids": [
+      1,
+      17,
+      2,
+      9,
+      10
+    ]
+  },
+  {
+    "step": 8,
+    "filter_group": 1,
+    "nprobe": 1,
+    "recall_at_5": 0.0,
+    "status": "approximate",
+    "distance_evaluations": 3,
+    "result_ids": [],
+    "oracle_ids": [
+      19,
+      25,
+      1,
+      28,
+      4
+    ]
+  },
+  {
+    "step": 8,
+    "filter_group": 1,
+    "nprobe": 999,
+    "recall_at_5": 1.0,
+    "status": "exact",
+    "distance_evaluations": 10,
+    "result_ids": [
+      19,
+      25,
+      1,
+      28,
+      4
+    ],
+    "oracle_ids": [
+      19,
+      25,
+      1,
+      28,
+      4
+    ]
+  },
+  {
+    "step": 9,
+    "filter_group": null,
+    "nprobe": 1,
+    "recall_at_5": 0.8,
+    "status": "approximate",
+    "distance_evaluations": 19,
+    "result_ids": [
+      9,
+      25,
+      26,
+      2,
+      11
+    ],
+    "oracle_ids": [
+      9,
+      25,
+      26,
+      18,
+      2
+    ]
+  },
+  {
+    "step": 9,
+    "filter_group": null,
+    "nprobe": 999,
+    "recall_at_5": 1.0,
+    "status": "exact",
+    "distance_evaluations": 25,
+    "result_ids": [
+      9,
+      25,
+      26,
+      18,
+      2
+    ],
+    "oracle_ids": [
+      9,
+      25,
+      26,
+      18,
+      2
+    ]
+  },
+  {
+    "step": 9,
+    "filter_group": 1,
+    "nprobe": 1,
+    "recall_at_5": 0.8,
+    "status": "approximate",
+    "distance_evaluations": 7,
+    "result_ids": [
+      34,
+      10,
+      25,
+      28
+    ],
+    "oracle_ids": [
+      34,
+      19,
+      10,
+      25,
+      28
+    ]
+  },
+  {
+    "step": 9,
+    "filter_group": 1,
+    "nprobe": 999,
+    "recall_at_5": 1.0,
+    "status": "exact",
+    "distance_evaluations": 9,
+    "result_ids": [
+      34,
+      19,
+      10,
+      25,
+      28
+    ],
+    "oracle_ids": [
+      34,
+      19,
+      10,
+      25,
+      28
+    ]
+  },
+  {
+    "step": 10,
+    "filter_group": null,
+    "nprobe": 1,
+    "recall_at_5": 0.8,
+    "status": "approximate",
+    "distance_evaluations": 24,
+    "result_ids": [
+      11,
+      26,
+      2,
+      9,
+      10
+    ],
+    "oracle_ids": [
+      19,
+      11,
+      26,
+      2,
+      9
+    ]
+  },
+  {
+    "step": 10,
+    "filter_group": null,
+    "nprobe": 999,
+    "recall_at_5": 1.0,
+    "status": "exact",
+    "distance_evaluations": 29,
+    "result_ids": [
+      19,
+      11,
+      26,
+      2,
+      9
+    ],
+    "oracle_ids": [
+      19,
+      11,
+      26,
+      2,
+      9
+    ]
+  },
+  {
+    "step": 10,
+    "filter_group": 1,
+    "nprobe": 1,
+    "recall_at_5": 0.4,
+    "status": "approximate",
+    "distance_evaluations": 5,
+    "result_ids": [
+      19,
+      4
+    ],
+    "oracle_ids": [
+      19,
+      4,
+      25,
+      34,
+      28
+    ]
+  },
+  {
+    "step": 10,
+    "filter_group": 1,
+    "nprobe": 999,
+    "recall_at_5": 1.0,
+    "status": "exact",
+    "distance_evaluations": 9,
+    "result_ids": [
+      19,
+      4,
+      25,
+      34,
+      28
+    ],
+    "oracle_ids": [
+      19,
+      4,
+      25,
+      34,
+      28
+    ]
+  },
+  {
+    "step": 11,
+    "filter_group": null,
+    "nprobe": 1,
+    "recall_at_5": 0.8,
+    "status": "approximate",
+    "distance_evaluations": 26,
+    "result_ids": [
+      35,
+      29,
+      11,
+      30,
+      7
+    ],
+    "oracle_ids": [
+      35,
+      29,
+      11,
+      30,
+      40
+    ]
+  },
+  {
+    "step": 11,
+    "filter_group": null,
+    "nprobe": 999,
+    "recall_at_5": 1.0,
+    "status": "exact",
+    "distance_evaluations": 32,
+    "result_ids": [
+      35,
+      29,
+      11,
+      30,
+      40
+    ],
+    "oracle_ids": [
+      35,
+      29,
+      11,
+      30,
+      40
+    ]
+  },
+  {
+    "step": 11,
+    "filter_group": 1,
+    "nprobe": 1,
+    "recall_at_5": 0.2,
+    "status": "approximate",
+    "distance_evaluations": 5,
+    "result_ids": [
+      19,
+      40
+    ],
+    "oracle_ids": [
+      19,
+      25,
+      7,
+      28,
+      16
+    ]
+  },
+  {
+    "step": 11,
+    "filter_group": 1,
+    "nprobe": 999,
+    "recall_at_5": 1.0,
+    "status": "exact",
+    "distance_evaluations": 12,
+    "result_ids": [
+      19,
+      25,
+      7,
+      28,
+      16
+    ],
+    "oracle_ids": [
+      19,
+      25,
+      7,
+      28,
+      16
+    ]
+  },
+  {
+    "step": 12,
+    "filter_group": null,
+    "nprobe": 1,
+    "recall_at_5": 0.8,
+    "status": "approximate",
+    "distance_evaluations": 28,
+    "result_ids": [
+      7,
+      11,
+      26,
+      36,
+      38
+    ],
+    "oracle_ids": [
+      7,
+      11,
+      26,
+      32,
+      36
+    ]
+  },
+  {
+    "step": 12,
+    "filter_group": null,
+    "nprobe": 999,
+    "recall_at_5": 1.0,
+    "status": "exact",
+    "distance_evaluations": 33,
+    "result_ids": [
+      7,
+      11,
+      26,
+      32,
+      36
+    ],
+    "oracle_ids": [
+      7,
+      11,
+      26,
+      32,
+      36
+    ]
+  },
+  {
+    "step": 12,
+    "filter_group": 1,
+    "nprobe": 1,
+    "recall_at_5": 1.0,
+    "status": "approximate",
+    "distance_evaluations": 12,
+    "result_ids": [
+      10,
+      28,
+      7,
+      34,
+      16
+    ],
+    "oracle_ids": [
+      10,
+      28,
+      7,
+      34,
+      16
+    ]
+  },
+  {
+    "step": 12,
+    "filter_group": 1,
+    "nprobe": 999,
+    "recall_at_5": 1.0,
+    "status": "exact",
+    "distance_evaluations": 13,
+    "result_ids": [
+      10,
+      28,
+      7,
+      34,
+      16
+    ],
+    "oracle_ids": [
+      10,
+      28,
+      7,
+      34,
+      16
+    ]
+  },
+  {
+    "step": 13,
+    "filter_group": null,
+    "nprobe": 1,
+    "recall_at_5": 0.6,
+    "status": "approximate",
+    "distance_evaluations": 16,
+    "result_ids": [
+      32,
+      38,
+      11,
+      18,
+      34
+    ],
+    "oracle_ids": [
+      26,
+      32,
+      38,
+      11,
+      30
+    ]
+  },
+  {
+    "step": 13,
+    "filter_group": null,
+    "nprobe": 999,
+    "recall_at_5": 1.0,
+    "status": "exact",
+    "distance_evaluations": 35,
+    "result_ids": [
+      26,
+      32,
+      38,
+      11,
+      30
+    ],
+    "oracle_ids": [
+      26,
+      32,
+      38,
+      11,
+      30
+    ]
+  },
+  {
+    "step": 13,
+    "filter_group": 1,
+    "nprobe": 1,
+    "recall_at_5": 1.0,
+    "status": "approximate",
+    "distance_evaluations": 13,
+    "result_ids": [
+      16,
+      10,
+      19,
+      34,
+      4
+    ],
+    "oracle_ids": [
+      16,
+      10,
+      19,
+      34,
+      4
+    ]
+  },
+  {
+    "step": 13,
+    "filter_group": 1,
+    "nprobe": 999,
+    "recall_at_5": 1.0,
+    "status": "exact",
+    "distance_evaluations": 14,
+    "result_ids": [
+      16,
+      10,
+      19,
+      34,
+      4
+    ],
+    "oracle_ids": [
+      16,
+      10,
+      19,
+      34,
+      4
+    ]
+  },
+  {
+    "step": 14,
+    "filter_group": null,
+    "nprobe": 1,
+    "recall_at_5": 1.0,
+    "status": "approximate",
+    "distance_evaluations": 25,
+    "result_ids": [
+      7,
+      11,
+      28,
+      26,
+      27
+    ],
+    "oracle_ids": [
+      7,
+      11,
+      28,
+      26,
+      27
+    ]
+  },
+  {
+    "step": 14,
+    "filter_group": null,
+    "nprobe": 999,
+    "recall_at_5": 1.0,
+    "status": "exact",
+    "distance_evaluations": 30,
+    "result_ids": [
+      7,
+      11,
+      28,
+      26,
+      27
+    ],
+    "oracle_ids": [
+      7,
+      11,
+      28,
+      26,
+      27
+    ]
+  },
+  {
+    "step": 14,
+    "filter_group": 1,
+    "nprobe": 1,
+    "recall_at_5": 0.8,
+    "status": "approximate",
+    "distance_evaluations": 11,
+    "result_ids": [
+      7,
+      10,
+      34,
+      28,
+      16
+    ],
+    "oracle_ids": [
+      7,
+      10,
+      40,
+      34,
+      28
+    ]
+  },
+  {
+    "step": 14,
+    "filter_group": 1,
+    "nprobe": 999,
+    "recall_at_5": 1.0,
+    "status": "exact",
+    "distance_evaluations": 12,
+    "result_ids": [
+      7,
+      10,
+      40,
+      34,
+      28
+    ],
+    "oracle_ids": [
+      7,
+      10,
+      40,
+      34,
+      28
+    ]
+  },
+  {
+    "step": 15,
+    "filter_group": null,
+    "nprobe": 1,
+    "recall_at_5": 0.4,
+    "status": "approximate",
+    "distance_evaluations": 17,
+    "result_ids": [
+      40,
+      32,
+      1,
+      18,
+      34
+    ],
+    "oracle_ids": [
+      40,
+      30,
+      17,
+      10,
+      32
+    ]
+  },
+  {
+    "step": 15,
+    "filter_group": null,
+    "nprobe": 999,
+    "recall_at_5": 1.0,
+    "status": "exact",
+    "distance_evaluations": 32,
+    "result_ids": [
+      40,
+      30,
+      17,
+      10,
+      32
+    ],
+    "oracle_ids": [
+      40,
+      30,
+      17,
+      10,
+      32
+    ]
+  },
+  {
+    "step": 15,
+    "filter_group": 1,
+    "nprobe": 1,
+    "recall_at_5": 1.0,
+    "status": "approximate",
+    "distance_evaluations": 12,
+    "result_ids": [
+      7,
+      16,
+      19,
+      28,
+      34
+    ],
+    "oracle_ids": [
+      7,
+      16,
+      19,
+      28,
+      34
+    ]
+  },
+  {
+    "step": 15,
+    "filter_group": 1,
+    "nprobe": 999,
+    "recall_at_5": 1.0,
+    "status": "exact",
+    "distance_evaluations": 13,
+    "result_ids": [
+      7,
+      16,
+      19,
+      28,
+      34
+    ],
+    "oracle_ids": [
+      7,
+      16,
+      19,
+      28,
+      34
+    ]
+  },
+  {
+    "step": 16,
+    "filter_group": null,
+    "nprobe": 1,
+    "recall_at_5": 0.6,
+    "status": "approximate",
+    "distance_evaluations": 27,
+    "result_ids": [
+      7,
+      27,
+      25,
+      11,
+      30
+    ],
+    "oracle_ids": [
+      7,
+      27,
+      32,
+      25,
+      18
+    ]
+  },
+  {
+    "step": 16,
+    "filter_group": null,
+    "nprobe": 999,
+    "recall_at_5": 1.0,
+    "status": "exact",
+    "distance_evaluations": 32,
+    "result_ids": [
+      7,
+      27,
+      32,
+      25,
+      18
+    ],
+    "oracle_ids": [
+      7,
+      27,
+      32,
+      25,
+      18
+    ]
+  },
+  {
+    "step": 16,
+    "filter_group": 1,
+    "nprobe": 1,
+    "recall_at_5": 1.0,
+    "status": "approximate",
+    "distance_evaluations": 12,
+    "result_ids": [
+      7,
+      19,
+      25,
+      10,
+      16
+    ],
+    "oracle_ids": [
+      7,
+      19,
+      25,
+      10,
+      16
+    ]
+  },
+  {
+    "step": 16,
+    "filter_group": 1,
+    "nprobe": 999,
+    "recall_at_5": 1.0,
+    "status": "exact",
+    "distance_evaluations": 13,
+    "result_ids": [
+      7,
+      19,
+      25,
+      10,
+      16
+    ],
+    "oracle_ids": [
+      7,
+      19,
+      25,
+      10,
+      16
+    ]
+  },
+  {
+    "step": 17,
+    "filter_group": null,
+    "nprobe": 1,
+    "recall_at_5": 0.2,
+    "status": "approximate",
+    "distance_evaluations": 7,
+    "result_ids": [
+      32,
+      18,
+      7,
+      27
+    ],
+    "oracle_ids": [
+      32,
+      30,
+      38,
+      29,
+      40
+    ]
+  },
+  {
+    "step": 17,
+    "filter_group": null,
+    "nprobe": 999,
+    "recall_at_5": 1.0,
+    "status": "exact",
+    "distance_evaluations": 34,
+    "result_ids": [
+      32,
+      30,
+      38,
+      29,
+      40
+    ],
+    "oracle_ids": [
+      32,
+      30,
+      38,
+      29,
+      40
+    ]
+  },
+  {
+    "step": 17,
+    "filter_group": 1,
+    "nprobe": 1,
+    "recall_at_5": 0.2,
+    "status": "approximate",
+    "distance_evaluations": 4,
+    "result_ids": [
+      7
+    ],
+    "oracle_ids": [
+      25,
+      10,
+      7,
+      16,
+      34
+    ]
+  },
+  {
+    "step": 17,
+    "filter_group": 1,
+    "nprobe": 999,
+    "recall_at_5": 1.0,
+    "status": "exact",
+    "distance_evaluations": 13,
+    "result_ids": [
+      25,
+      10,
+      7,
+      16,
+      34
+    ],
+    "oracle_ids": [
+      25,
+      10,
+      7,
+      16,
+      34
+    ]
+  },
+  {
+    "step": 18,
+    "filter_group": null,
+    "nprobe": 1,
+    "recall_at_5": 0.6,
+    "status": "approximate",
+    "distance_evaluations": 25,
+    "result_ids": [
+      38,
+      29,
+      30,
+      39,
+      17
+    ],
+    "oracle_ids": [
+      38,
+      32,
+      29,
+      18,
+      30
+    ]
+  },
+  {
+    "step": 18,
+    "filter_group": null,
+    "nprobe": 999,
+    "recall_at_5": 1.0,
+    "status": "exact",
+    "distance_evaluations": 36,
+    "result_ids": [
+      38,
+      32,
+      29,
+      18,
+      30
+    ],
+    "oracle_ids": [
+      38,
+      32,
+      29,
+      18,
+      30
+    ]
+  },
+  {
+    "step": 18,
+    "filter_group": 1,
+    "nprobe": 1,
+    "recall_at_5": 0.2,
+    "status": "approximate",
+    "distance_evaluations": 7,
+    "result_ids": [
+      40,
+      7,
+      10,
+      37
+    ],
+    "oracle_ids": [
+      25,
+      40,
+      1,
+      16,
+      34
+    ]
+  },
+  {
+    "step": 18,
+    "filter_group": 1,
+    "nprobe": 999,
+    "recall_at_5": 1.0,
+    "status": "exact",
+    "distance_evaluations": 14,
+    "result_ids": [
+      25,
+      40,
+      1,
+      16,
+      34
+    ],
+    "oracle_ids": [
+      25,
+      40,
+      1,
+      16,
+      34
+    ]
+  },
+  {
+    "step": 19,
+    "filter_group": null,
+    "nprobe": 1,
+    "recall_at_5": 1.0,
+    "status": "approximate",
+    "distance_evaluations": 23,
+    "result_ids": [
+      28,
+      26,
+      10,
+      37,
+      29
+    ],
+    "oracle_ids": [
+      28,
+      26,
+      10,
+      37,
+      29
+    ]
+  },
+  {
+    "step": 19,
+    "filter_group": null,
+    "nprobe": 999,
+    "recall_at_5": 1.0,
+    "status": "exact",
+    "distance_evaluations": 33,
+    "result_ids": [
+      28,
+      26,
+      10,
+      37,
+      29
+    ],
+    "oracle_ids": [
+      28,
+      26,
+      10,
+      37,
+      29
+    ]
+  },
+  {
+    "step": 19,
+    "filter_group": 1,
+    "nprobe": 1,
+    "recall_at_5": 1.0,
+    "status": "approximate",
+    "distance_evaluations": 11,
+    "result_ids": [
+      25,
+      1,
+      16,
+      34,
+      10
+    ],
+    "oracle_ids": [
+      25,
+      1,
+      16,
+      34,
+      10
+    ]
+  },
+  {
+    "step": 19,
+    "filter_group": 1,
+    "nprobe": 999,
+    "recall_at_5": 1.0,
+    "status": "exact",
+    "distance_evaluations": 13,
+    "result_ids": [
+      25,
+      1,
+      16,
+      34,
+      10
+    ],
+    "oracle_ids": [
+      25,
+      1,
+      16,
+      34,
+      10
+    ]
+  },
+  {
+    "step": 20,
+    "filter_group": null,
+    "nprobe": 1,
+    "recall_at_5": 1.0,
+    "status": "approximate",
+    "distance_evaluations": 25,
+    "result_ids": [
+      10,
+      11,
+      16,
+      25,
+      43
+    ],
+    "oracle_ids": [
+      10,
+      11,
+      16,
+      25,
+      43
+    ]
+  },
+  {
+    "step": 20,
+    "filter_group": null,
+    "nprobe": 999,
+    "recall_at_5": 1.0,
+    "status": "exact",
+    "distance_evaluations": 35,
+    "result_ids": [
+      10,
+      11,
+      16,
+      25,
+      43
+    ],
+    "oracle_ids": [
+      10,
+      11,
+      16,
+      25,
+      43
+    ]
+  },
+  {
+    "step": 20,
+    "filter_group": 1,
+    "nprobe": 1,
+    "recall_at_5": 0.2,
+    "status": "approximate",
+    "distance_evaluations": 8,
+    "result_ids": [
+      7,
+      10,
+      13,
+      43,
+      37
+    ],
+    "oracle_ids": [
+      7,
+      25,
+      16,
+      34,
+      1
+    ]
+  },
+  {
+    "step": 20,
+    "filter_group": 1,
+    "nprobe": 999,
+    "recall_at_5": 1.0,
+    "status": "exact",
+    "distance_evaluations": 15,
+    "result_ids": [
+      7,
+      25,
+      16,
+      34,
+      1
+    ],
+    "oracle_ids": [
+      7,
+      25,
+      16,
+      34,
+      1
+    ]
+  },
+  {
+    "step": 21,
+    "filter_group": null,
+    "nprobe": 1,
+    "recall_at_5": 0.8,
+    "status": "approximate",
+    "distance_evaluations": 20,
+    "result_ids": [
+      7,
+      32,
+      27,
+      25,
+      10
+    ],
+    "oracle_ids": [
+      7,
+      30,
+      32,
+      27,
+      25
+    ]
+  },
+  {
+    "step": 21,
+    "filter_group": null,
+    "nprobe": 999,
+    "recall_at_5": 1.0,
+    "status": "exact",
+    "distance_evaluations": 37,
+    "result_ids": [
+      7,
+      30,
+      32,
+      27,
+      25
+    ],
+    "oracle_ids": [
+      7,
+      30,
+      32,
+      27,
+      25
+    ]
+  },
+  {
+    "step": 21,
+    "filter_group": 1,
+    "nprobe": 1,
+    "recall_at_5": 0.8,
+    "status": "approximate",
+    "distance_evaluations": 13,
+    "result_ids": [
+      34,
+      31,
+      16,
+      13,
+      43
+    ],
+    "oracle_ids": [
+      34,
+      31,
+      16,
+      19,
+      13
+    ]
+  },
+  {
+    "step": 21,
+    "filter_group": 1,
+    "nprobe": 999,
+    "recall_at_5": 1.0,
+    "status": "exact",
+    "distance_evaluations": 15,
+    "result_ids": [
+      34,
+      31,
+      16,
+      19,
+      13
+    ],
+    "oracle_ids": [
+      34,
+      31,
+      16,
+      19,
+      13
+    ]
+  },
+  {
+    "step": 22,
+    "filter_group": null,
+    "nprobe": 1,
+    "recall_at_5": 0.8,
+    "status": "approximate",
+    "distance_evaluations": 28,
+    "result_ids": [
+      38,
+      30,
+      29,
+      5,
+      34
+    ],
+    "oracle_ids": [
+      38,
+      32,
+      30,
+      29,
+      5
+    ]
+  },
+  {
+    "step": 22,
+    "filter_group": null,
+    "nprobe": 999,
+    "recall_at_5": 1.0,
+    "status": "exact",
+    "distance_evaluations": 38,
+    "result_ids": [
+      38,
+      32,
+      30,
+      29,
+      5
+    ],
+    "oracle_ids": [
+      38,
+      32,
+      30,
+      29,
+      5
+    ]
+  },
+  {
+    "step": 22,
+    "filter_group": 1,
+    "nprobe": 1,
+    "recall_at_5": 0.4,
+    "status": "approximate",
+    "distance_evaluations": 10,
+    "result_ids": [
+      7,
+      10,
+      31,
+      43,
+      13
+    ],
+    "oracle_ids": [
+      7,
+      16,
+      10,
+      1,
+      34
+    ]
+  },
+  {
+    "step": 22,
+    "filter_group": 1,
+    "nprobe": 999,
+    "recall_at_5": 1.0,
+    "status": "exact",
+    "distance_evaluations": 15,
+    "result_ids": [
+      7,
+      16,
+      10,
+      1,
+      34
+    ],
+    "oracle_ids": [
+      7,
+      16,
+      10,
+      1,
+      34
+    ]
+  },
+  {
+    "step": 23,
+    "filter_group": null,
+    "nprobe": 1,
+    "recall_at_5": 0.4,
+    "status": "approximate",
+    "distance_evaluations": 7,
+    "result_ids": [
+      32,
+      18,
+      7,
+      27
+    ],
+    "oracle_ids": [
+      30,
+      32,
+      38,
+      18,
+      29
+    ]
+  },
+  {
+    "step": 23,
+    "filter_group": null,
+    "nprobe": 999,
+    "recall_at_5": 1.0,
+    "status": "exact",
+    "distance_evaluations": 38,
+    "result_ids": [
+      30,
+      32,
+      38,
+      18,
+      29
+    ],
+    "oracle_ids": [
+      30,
+      32,
+      38,
+      18,
+      29
+    ]
+  },
+  {
+    "step": 23,
+    "filter_group": 1,
+    "nprobe": 1,
+    "recall_at_5": 0.2,
+    "status": "approximate",
+    "distance_evaluations": 4,
+    "result_ids": [
+      7
+    ],
+    "oracle_ids": [
+      7,
+      34,
+      1,
+      10,
+      19
+    ]
+  },
+  {
+    "step": 23,
+    "filter_group": 1,
+    "nprobe": 999,
+    "recall_at_5": 1.0,
+    "status": "exact",
+    "distance_evaluations": 15,
+    "result_ids": [
+      7,
+      34,
+      1,
+      10,
+      19
+    ],
+    "oracle_ids": [
+      7,
+      34,
+      1,
+      10,
+      19
+    ]
+  },
+  {
+    "step": 24,
+    "filter_group": null,
+    "nprobe": 1,
+    "recall_at_5": 0.0,
+    "status": "approximate",
+    "distance_evaluations": 6,
+    "result_ids": [
+      7,
+      32,
+      18
+    ],
+    "oracle_ids": [
+      11,
+      30,
+      1,
+      10,
+      34
+    ]
+  },
+  {
+    "step": 24,
+    "filter_group": null,
+    "nprobe": 999,
+    "recall_at_5": 1.0,
+    "status": "exact",
+    "distance_evaluations": 33,
+    "result_ids": [
+      11,
+      30,
+      1,
+      10,
+      34
+    ],
+    "oracle_ids": [
+      11,
+      30,
+      1,
+      10,
+      34
+    ]
+  },
+  {
+    "step": 24,
+    "filter_group": 1,
+    "nprobe": 1,
+    "recall_at_5": 1.0,
+    "status": "approximate",
+    "distance_evaluations": 12,
+    "result_ids": [
+      13,
+      28,
+      10,
+      43,
+      34
+    ],
+    "oracle_ids": [
+      13,
+      28,
+      10,
+      43,
+      34
+    ]
+  },
+  {
+    "step": 24,
+    "filter_group": 1,
+    "nprobe": 999,
+    "recall_at_5": 1.0,
+    "status": "exact",
+    "distance_evaluations": 14,
+    "result_ids": [
+      13,
+      28,
+      10,
+      43,
+      34
+    ],
+    "oracle_ids": [
+      13,
+      28,
+      10,
+      43,
+      34
+    ]
+  },
+  {
+    "step": 25,
+    "filter_group": null,
+    "nprobe": 1,
+    "recall_at_5": 0.4,
+    "status": "approximate",
+    "distance_evaluations": 10,
+    "result_ids": [
+      7,
+      0,
+      39,
+      2,
+      32
+    ],
+    "oracle_ids": [
+      7,
+      10,
+      0,
+      34,
+      28
+    ]
+  },
+  {
+    "step": 25,
+    "filter_group": null,
+    "nprobe": 999,
+    "recall_at_5": 1.0,
+    "status": "exact",
+    "distance_evaluations": 36,
+    "result_ids": [
+      7,
+      10,
+      0,
+      34,
+      28
+    ],
+    "oracle_ids": [
+      7,
+      10,
+      0,
+      34,
+      28
+    ]
+  },
+  {
+    "step": 25,
+    "filter_group": 1,
+    "nprobe": 1,
+    "recall_at_5": 0.2,
+    "status": "approximate",
+    "distance_evaluations": 4,
+    "result_ids": [
+      7
+    ],
+    "oracle_ids": [
+      7,
+      10,
+      13,
+      34,
+      28
+    ]
+  },
+  {
+    "step": 25,
+    "filter_group": 1,
+    "nprobe": 999,
+    "recall_at_5": 1.0,
+    "status": "exact",
+    "distance_evaluations": 14,
+    "result_ids": [
+      7,
+      10,
+      13,
+      34,
+      28
+    ],
+    "oracle_ids": [
+      7,
+      10,
+      13,
+      34,
+      28
+    ]
+  },
+  {
+    "step": 26,
+    "filter_group": null,
+    "nprobe": 1,
+    "recall_at_5": 0.8,
+    "status": "approximate",
+    "distance_evaluations": 9,
+    "result_ids": [
+      7,
+      30,
+      38,
+      18,
+      11
+    ],
+    "oracle_ids": [
+      7,
+      30,
+      38,
+      18,
+      10
+    ]
+  },
+  {
+    "step": 26,
+    "filter_group": null,
+    "nprobe": 999,
+    "recall_at_5": 1.0,
+    "status": "exact",
+    "distance_evaluations": 38,
+    "result_ids": [
+      7,
+      30,
+      38,
+      18,
+      10
+    ],
+    "oracle_ids": [
+      7,
+      30,
+      38,
+      18,
+      10
+    ]
+  },
+  {
+    "step": 26,
+    "filter_group": 1,
+    "nprobe": 1,
+    "recall_at_5": 0.2,
+    "status": "approximate",
+    "distance_evaluations": 4,
+    "result_ids": [
+      7
+    ],
+    "oracle_ids": [
+      7,
+      10,
+      34,
+      1,
+      28
+    ]
+  },
+  {
+    "step": 26,
+    "filter_group": 1,
+    "nprobe": 999,
+    "recall_at_5": 1.0,
+    "status": "exact",
+    "distance_evaluations": 15,
+    "result_ids": [
+      7,
+      10,
+      34,
+      1,
+      28
+    ],
+    "oracle_ids": [
+      7,
+      10,
+      34,
+      1,
+      28
+    ]
+  },
+  {
+    "step": 27,
+    "filter_group": null,
+    "nprobe": 1,
+    "recall_at_5": 1.0,
+    "status": "approximate",
+    "distance_evaluations": 14,
+    "result_ids": [
+      38,
+      30,
+      18,
+      7,
+      11
+    ],
+    "oracle_ids": [
+      38,
+      30,
+      18,
+      7,
+      11
+    ]
+  },
+  {
+    "step": 27,
+    "filter_group": null,
+    "nprobe": 999,
+    "recall_at_5": 1.0,
+    "status": "exact",
+    "distance_evaluations": 39,
+    "result_ids": [
+      38,
+      30,
+      18,
+      7,
+      11
+    ],
+    "oracle_ids": [
+      38,
+      30,
+      18,
+      7,
+      11
+    ]
+  },
+  {
+    "step": 27,
+    "filter_group": 1,
+    "nprobe": 1,
+    "recall_at_5": 0.2,
+    "status": "approximate",
+    "distance_evaluations": 5,
+    "result_ids": [
+      7,
+      31
+    ],
+    "oracle_ids": [
+      1,
+      10,
+      7,
+      28,
+      34
+    ]
+  },
+  {
+    "step": 27,
+    "filter_group": 1,
+    "nprobe": 999,
+    "recall_at_5": 1.0,
+    "status": "exact",
+    "distance_evaluations": 15,
+    "result_ids": [
+      1,
+      10,
+      7,
+      28,
+      34
+    ],
+    "oracle_ids": [
+      1,
+      10,
+      7,
+      28,
+      34
+    ]
+  },
+  {
+    "step": 28,
+    "filter_group": null,
+    "nprobe": 1,
+    "recall_at_5": 0.8,
+    "status": "approximate",
+    "distance_evaluations": 18,
+    "result_ids": [
+      38,
+      30,
+      18,
+      11,
+      7
+    ],
+    "oracle_ids": [
+      38,
+      30,
+      18,
+      11,
+      14
+    ]
+  },
+  {
+    "step": 28,
+    "filter_group": null,
+    "nprobe": 999,
+    "recall_at_5": 1.0,
+    "status": "exact",
+    "distance_evaluations": 40,
+    "result_ids": [
+      38,
+      30,
+      18,
+      11,
+      14
+    ],
+    "oracle_ids": [
+      38,
+      30,
+      18,
+      11,
+      14
+    ]
+  },
+  {
+    "step": 28,
+    "filter_group": 1,
+    "nprobe": 1,
+    "recall_at_5": 0.2,
+    "status": "approximate",
+    "distance_evaluations": 8,
+    "result_ids": [
+      28,
+      7,
+      31,
+      43,
+      19
+    ],
+    "oracle_ids": [
+      10,
+      34,
+      1,
+      37,
+      28
+    ]
+  },
+  {
+    "step": 28,
+    "filter_group": 1,
+    "nprobe": 999,
+    "recall_at_5": 1.0,
+    "status": "exact",
+    "distance_evaluations": 15,
+    "result_ids": [
+      10,
+      34,
+      1,
+      37,
+      28
+    ],
+    "oracle_ids": [
+      10,
+      34,
+      1,
+      37,
+      28
+    ]
+  },
+  {
+    "step": 29,
+    "filter_group": null,
+    "nprobe": 1,
+    "recall_at_5": 0.8,
+    "status": "approximate",
+    "distance_evaluations": 8,
+    "result_ids": [
+      30,
+      18,
+      11,
+      38,
+      33
+    ],
+    "oracle_ids": [
+      30,
+      18,
+      11,
+      38,
+      39
+    ]
+  },
+  {
+    "step": 29,
+    "filter_group": null,
+    "nprobe": 999,
+    "recall_at_5": 1.0,
+    "status": "exact",
+    "distance_evaluations": 37,
+    "result_ids": [
+      30,
+      18,
+      11,
+      38,
+      39
+    ],
+    "oracle_ids": [
+      30,
+      18,
+      11,
+      38,
+      39
+    ]
+  },
+  {
+    "step": 29,
+    "filter_group": 1,
+    "nprobe": 1,
+    "recall_at_5": 0.0,
+    "status": "approximate",
+    "distance_evaluations": 3,
+    "result_ids": [],
+    "oracle_ids": [
+      10,
+      34,
+      7,
+      25,
+      37
+    ]
+  },
+  {
+    "step": 29,
+    "filter_group": 1,
+    "nprobe": 999,
+    "recall_at_5": 1.0,
+    "status": "exact",
+    "distance_evaluations": 14,
+    "result_ids": [
+      10,
+      34,
+      7,
+      25,
+      37
+    ],
+    "oracle_ids": [
+      10,
+      34,
+      7,
+      25,
+      37
+    ]
+  },
+  {
+    "step": 30,
+    "filter_group": null,
+    "nprobe": 1,
+    "recall_at_5": 0.8,
+    "status": "approximate",
+    "distance_evaluations": 13,
+    "result_ids": [
+      18,
+      38,
+      11,
+      30,
+      33
+    ],
+    "oracle_ids": [
+      18,
+      38,
+      11,
+      30,
+      34
+    ]
+  },
+  {
+    "step": 30,
+    "filter_group": null,
+    "nprobe": 999,
+    "recall_at_5": 1.0,
+    "status": "exact",
+    "distance_evaluations": 40,
+    "result_ids": [
+      18,
+      38,
+      11,
+      30,
+      34
+    ],
+    "oracle_ids": [
+      18,
+      38,
+      11,
+      30,
+      34
+    ]
+  },
+  {
+    "step": 30,
+    "filter_group": 1,
+    "nprobe": 1,
+    "recall_at_5": 0.0,
+    "status": "approximate",
+    "distance_evaluations": 5,
+    "result_ids": [
+      1,
+      4
+    ],
+    "oracle_ids": [
+      10,
+      34,
+      25,
+      7,
+      37
+    ]
+  },
+  {
+    "step": 30,
+    "filter_group": 1,
+    "nprobe": 999,
+    "recall_at_5": 1.0,
+    "status": "exact",
+    "distance_evaluations": 16,
+    "result_ids": [
+      10,
+      34,
+      25,
+      7,
+      37
+    ],
+    "oracle_ids": [
+      10,
+      34,
+      25,
+      7,
+      37
+    ]
+  },
+  {
+    "step": 31,
+    "filter_group": null,
+    "nprobe": 1,
+    "recall_at_5": 0.8,
+    "status": "approximate",
+    "distance_evaluations": 17,
+    "result_ids": [
+      30,
+      38,
+      11,
+      18,
+      13
+    ],
+    "oracle_ids": [
+      30,
+      38,
+      10,
+      11,
+      18
+    ]
+  },
+  {
+    "step": 31,
+    "filter_group": null,
+    "nprobe": 999,
+    "recall_at_5": 1.0,
+    "status": "exact",
+    "distance_evaluations": 41,
+    "result_ids": [
+      30,
+      38,
+      10,
+      11,
+      18
+    ],
+    "oracle_ids": [
+      30,
+      38,
+      10,
+      11,
+      18
+    ]
+  },
+  {
+    "step": 31,
+    "filter_group": 1,
+    "nprobe": 1,
+    "recall_at_5": 0.2,
+    "status": "approximate",
+    "distance_evaluations": 7,
+    "result_ids": [
+      13,
+      22,
+      1,
+      4
+    ],
+    "oracle_ids": [
+      34,
+      10,
+      13,
+      7,
+      28
+    ]
+  },
+  {
+    "step": 31,
+    "filter_group": 1,
+    "nprobe": 999,
+    "recall_at_5": 1.0,
+    "status": "exact",
+    "distance_evaluations": 17,
+    "result_ids": [
+      34,
+      10,
+      13,
+      7,
+      28
+    ],
+    "oracle_ids": [
+      34,
+      10,
+      13,
+      7,
+      28
+    ]
+  },
+  {
+    "step": 32,
+    "filter_group": null,
+    "nprobe": 1,
+    "recall_at_5": 0.8,
+    "status": "approximate",
+    "distance_evaluations": 21,
+    "result_ids": [
+      11,
+      30,
+      18,
+      38,
+      13
+    ],
+    "oracle_ids": [
+      11,
+      30,
+      18,
+      38,
+      41
+    ]
+  },
+  {
+    "step": 32,
+    "filter_group": null,
+    "nprobe": 999,
+    "recall_at_5": 1.0,
+    "status": "exact",
+    "distance_evaluations": 42,
+    "result_ids": [
+      11,
+      30,
+      18,
+      38,
+      41
+    ],
+    "oracle_ids": [
+      11,
+      30,
+      18,
+      38,
+      41
+    ]
+  },
+  {
+    "step": 32,
+    "filter_group": 1,
+    "nprobe": 1,
+    "recall_at_5": 0.2,
+    "status": "approximate",
+    "distance_evaluations": 9,
+    "result_ids": [
+      13,
+      4,
+      28,
+      10,
+      1
+    ],
+    "oracle_ids": [
+      34,
+      37,
+      25,
+      13,
+      7
+    ]
+  },
+  {
+    "step": 32,
+    "filter_group": 1,
+    "nprobe": 999,
+    "recall_at_5": 1.0,
+    "status": "exact",
+    "distance_evaluations": 17,
+    "result_ids": [
+      34,
+      37,
+      25,
+      13,
+      7
+    ],
+    "oracle_ids": [
+      34,
+      37,
+      25,
+      13,
+      7
+    ]
+  },
+  {
+    "step": 33,
+    "filter_group": null,
+    "nprobe": 1,
+    "recall_at_5": 0.6,
+    "status": "approximate",
+    "distance_evaluations": 23,
+    "result_ids": [
+      18,
+      38,
+      11,
+      33,
+      0
+    ],
+    "oracle_ids": [
+      18,
+      38,
+      11,
+      34,
+      14
+    ]
+  },
+  {
+    "step": 33,
+    "filter_group": null,
+    "nprobe": 999,
+    "recall_at_5": 1.0,
+    "status": "exact",
+    "distance_evaluations": 42,
+    "result_ids": [
+      18,
+      38,
+      11,
+      34,
+      14
+    ],
+    "oracle_ids": [
+      18,
+      38,
+      11,
+      34,
+      14
+    ]
+  },
+  {
+    "step": 33,
+    "filter_group": 1,
+    "nprobe": 1,
+    "recall_at_5": 0.2,
+    "status": "approximate",
+    "distance_evaluations": 9,
+    "result_ids": [
+      13,
+      4,
+      28,
+      10,
+      1
+    ],
+    "oracle_ids": [
+      34,
+      7,
+      13,
+      25,
+      37
+    ]
+  },
+  {
+    "step": 33,
+    "filter_group": 1,
+    "nprobe": 999,
+    "recall_at_5": 1.0,
+    "status": "exact",
+    "distance_evaluations": 17,
+    "result_ids": [
+      34,
+      7,
+      13,
+      25,
+      37
+    ],
+    "oracle_ids": [
+      34,
+      7,
+      13,
+      25,
+      37
+    ]
+  },
+  {
+    "step": 34,
+    "filter_group": null,
+    "nprobe": 1,
+    "recall_at_5": 0.4,
+    "status": "approximate",
+    "distance_evaluations": 20,
+    "result_ids": [
+      38,
+      11,
+      13,
+      4,
+      32
+    ],
+    "oracle_ids": [
+      38,
+      11,
+      14,
+      9,
+      3
+    ]
+  },
+  {
+    "step": 34,
+    "filter_group": null,
+    "nprobe": 999,
+    "recall_at_5": 1.0,
+    "status": "exact",
+    "distance_evaluations": 37,
+    "result_ids": [
+      38,
+      11,
+      14,
+      9,
+      3
+    ],
+    "oracle_ids": [
+      38,
+      11,
+      14,
+      9,
+      3
+    ]
+  },
+  {
+    "step": 34,
+    "filter_group": 1,
+    "nprobe": 1,
+    "recall_at_5": 0.4,
+    "status": "approximate",
+    "distance_evaluations": 9,
+    "result_ids": [
+      13,
+      4,
+      28,
+      10,
+      1
+    ],
+    "oracle_ids": [
+      7,
+      25,
+      13,
+      4,
+      31
+    ]
+  },
+  {
+    "step": 34,
+    "filter_group": 1,
+    "nprobe": 999,
+    "recall_at_5": 1.0,
+    "status": "exact",
+    "distance_evaluations": 16,
+    "result_ids": [
+      7,
+      25,
+      13,
+      4,
+      31
+    ],
+    "oracle_ids": [
+      7,
+      25,
+      13,
+      4,
+      31
+    ]
+  },
+  {
+    "step": 35,
+    "filter_group": null,
+    "nprobe": 1,
+    "recall_at_5": 0.4,
+    "status": "approximate",
+    "distance_evaluations": 6,
+    "result_ids": [
+      11,
+      38,
+      41
+    ],
+    "oracle_ids": [
+      11,
+      38,
+      9,
+      3,
+      7
+    ]
+  },
+  {
+    "step": 35,
+    "filter_group": null,
+    "nprobe": 999,
+    "recall_at_5": 1.0,
+    "status": "exact",
+    "distance_evaluations": 38,
+    "result_ids": [
+      11,
+      38,
+      9,
+      3,
+      7
+    ],
+    "oracle_ids": [
+      11,
+      38,
+      9,
+      3,
+      7
+    ]
+  },
+  {
+    "step": 35,
+    "filter_group": 1,
+    "nprobe": 1,
+    "recall_at_5": 0.0,
+    "status": "approximate",
+    "distance_evaluations": 3,
+    "result_ids": [],
+    "oracle_ids": [
+      7,
+      25,
+      43,
+      31,
+      4
+    ]
+  },
+  {
+    "step": 35,
+    "filter_group": 1,
+    "nprobe": 999,
+    "recall_at_5": 1.0,
+    "status": "exact",
+    "distance_evaluations": 17,
+    "result_ids": [
+      7,
+      25,
+      43,
+      31,
+      4
+    ],
+    "oracle_ids": [
+      7,
+      25,
+      43,
+      31,
+      4
+    ]
+  }
+]

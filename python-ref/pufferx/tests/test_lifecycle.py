@@ -129,7 +129,7 @@ def test_failed_manifest_publish_keeps_previous_snapshot_and_replayable_wal(tmp_
 def test_failed_wal_write_does_not_publish_or_partially_apply_batch(tmp_path):
     adapter = FailingAdapter(str(tmp_path))
     ns = Server(adapter).get_namespace("demo", 3, max_hot_vectors=2)
-    adapter.fail_suffix = "wal.json"
+    adapter.fail_suffix = "journal/head.json"
     with pytest.raises(OSError):
         ns.add_vectors([1], points()[:1])
     assert ns.search(points()[0]) == []
@@ -158,7 +158,7 @@ def test_corrupt_snapshot_and_wal_are_rejected(tmp_path):
     other = tmp_path / "wal-only"
     pending = reopen(other)
     pending.add_vectors([3], points()[:1])
-    LocalObjectStorageAdapter(str(other)).put("demo/wal.json", b"{broken")
+    LocalObjectStorageAdapter(str(other)).put("demo/journal/head.json", b"{broken")
     with pytest.raises(ValueError):
         reopen(other)
 

@@ -1,0 +1,11 @@
+{
+  "fault_boundaries": 40,
+  "fault_failures": 0,
+  "query_rows": 144,
+  "exact_oracle_mismatches": 0,
+  "abrupt_process_exits": 2,
+  "process_exit_failures": 0,
+  "partial_probe_mean_recall": 0.6194444444444445,
+  "partial_probe_minimum_recall": 0.0,
+  "scope": "seeded small CPU workload + injected IO exceptions + abrupt child exits; not hardware power loss or distributed consistency"
+}

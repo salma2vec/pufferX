@@ -1,0 +1,27 @@
+{
+  "seed": 20261215,
+  "steps": 36,
+  "python": "3.12.16",
+  "numpy": "2.3.5",
+  "oracle": "independent logical map and math.fsum Euclidean distances",
+  "source_sha256": {
+    "journal.py": "27f1faf3d589f19b8b7aa230493d998bd065132eafa592b0c0f503ea40d6bf34",
+    "utils.py": "f2827671b43da0602eebb166a2153cb9f762ea17b592bc67279cd0f7b1c2137a",
+    "s3_adapter.py": "4b5975175f25a299b6867f1c3b51d35d1e55342175cc404ddb6d7f47403f0667",
+    "bm25_index.py": "afe7d96528c1e4f64365ff227f0839168afc4b0b43b63fbf7a7c674dc1b9ef41",
+    "validation.py": "97d179709f2821b2018f4e9b39f1b5855bd11c0253e827c9d3842dc2c8d9ec73",
+    "experiments.py": "8bc473f70b784c7dcb4a75ef9f263a433d932a7d8eab8859946381c81dbc4a12",
+    "io_formats.py": "7439244fbbcf95e1add8063909c5c81d1da6d51ca1111f888659e22a25f01f51",
+    "retrieval.py": "ec7ee34352d6167f3179d5fb76a9f243c9cc91a20f711b42b49a1f77fc603693",
+    "locking.py": "22440f688b6a488af3c02fa86af679d9d7b2ad412576d9c7ba7fd556f35e2ab1",
+    "core.py": "a28628640c2af7e64abe7d400e5e63f6cdea267d2136cbfe2df435056c72c50c",
+    "storage.py": "cc95fa01dcfc3eb5d4a9ea426b0e2c3110a49a4e8eb5c169197d351f59925188",
+    "spfresh_hotindex.py": "5bf8f9184dea5d7cc2e2249370c86c81054262acb72f8fa3c69d73fbb5a51e94",
+    "snapshots.py": "8f7207c462a85317fa494d5df5ab8b0d938d7b1ba43f151fe69fc788321a73e6",
+    "cli.py": "e058ea6999b792126091e1ac13641321f955aaaa6083645c3d10565adcecd035",
+    "partitioning.py": "0357e2b878645e2fec81c43e164045faf7e4d19e0bee04c0471864a52d6da0d2",
+    "ivf_index.py": "d452fda9ed0d8bc228eb1a0cc246ef5488236bf7577ff9721d5d0b3815bec3b7",
+    "__init__.py": "667d4a15b970b851e20d17510224670c14646cfb6d5a1e388ca6b9cc6da8bf41",
+    "maintenance.py": "48b9f2cb49acde0b68b28576baeb86f61e0562dd8d46116f5bfc778e53f83d97"
+  }
+}

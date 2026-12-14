@@ -1,0 +1,21 @@
+[
+  {
+    "when": "before",
+    "exit_code": 91,
+    "recovered_seq": 1,
+    "vectors": [
+      1
+    ],
+    "passed": true
+  },
+  {
+    "when": "after",
+    "exit_code": 91,
+    "recovered_seq": 2,
+    "vectors": [
+      1,
+      2
+    ],
+    "passed": true
+  }
+]
