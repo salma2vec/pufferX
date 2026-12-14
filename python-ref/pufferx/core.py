@@ -40,6 +40,7 @@ class Namespace:
         self._journal = []
         self._wal_head = None
         self._snapshot_anchor = None
+        self._idempotency = {}
         self._set_distance()
         self._restore()
 
@@ -81,6 +82,7 @@ class Namespace:
             self._apply_config(state["config"])
             self._last_seq = self._snapshot_seq = int(state["last_seq"])
             self._snapshot_anchor = state.get("wal_anchor")
+            self._idempotency = state.get("idempotency", {})
             self._trained = bool(state["trained"])
             if self._trained:
                 self.ivf_index = IVFIndex(self.dimension, self.nlist, seed=self.seed)
@@ -125,6 +127,13 @@ class Namespace:
 
     def _record(self, kind, payload):
         entry = {"seq": self._last_seq + 1, "kind": kind, **payload}
+        # Validate and apply to staged indexes before publishing any bytes.
+        staged = copy.copy(self)
+        staged.hot_index = copy.deepcopy(self.hot_index)
+        staged.ivf_index = copy.deepcopy(self.ivf_index)
+        staged.bm25_index = copy.deepcopy(self.bm25_index)
+        staged._idempotency = copy.deepcopy(self._idempotency)
+        staged._apply_entry(entry)
         # Legacy unflushed entries migrate into an immutable chain before the
         # single pointer publication. A failed migration leaves v1 authoritative.
         entries = self._journal + [entry] if self._wal_head is None else [entry]
@@ -132,10 +141,22 @@ class Namespace:
         self._wal_head = head
         self._journal.append(entry)
         self._last_seq = entry["seq"]
-        self._apply_entry(entry)
+        self.hot_index, self.ivf_index, self.bm25_index = staged.hot_index, staged.ivf_index, staged.bm25_index
+        self._idempotency = staged._idempotency
+        return self._last_seq
 
     def _apply_entry(self, entry):
-        if entry["kind"] == "vectors":
+        if entry["kind"] == "transaction":
+            for operation in entry["operations"]:
+                if operation.get("kind") not in {"vectors", "documents", "delete"}:
+                    raise ValueError("invalid nested transaction operation")
+                self._apply_entry(operation)
+            if entry.get("idempotency_key") is not None:
+                key = entry["idempotency_key"]
+                if key in self._idempotency:
+                    raise ValueError("duplicate committed idempotency key")
+                self._idempotency[key] = {"digest": entry["digest"], "seq": entry["seq"]}
+        elif entry["kind"] == "vectors":
             values = vector_batch(entry["vectors"], self.dimension)
             ids, metas = ids_and_metadata(entry["ids"], len(values), entry["metadata"])
             if len(set(self.hot_index.vector_index) | set(ids)) > self.hot_index.max_hot_vectors:
@@ -174,6 +195,45 @@ class Namespace:
             raise ValueError("texts must be strings")
         if ids:
             self._record("documents", {"ids": ids, "texts": texts, "metadata": metas})
+
+    def transaction(self, *, vectors=None, documents=None, delete_vectors=(), delete_documents=(), idempotency_key=None):
+        """Atomically delete then upsert vector/text batches under one WAL sequence.
+
+        Reusing an idempotency key with identical normalized intent returns the
+        prior sequence. A changed intent is rejected, including after reopening.
+        """
+        if idempotency_key is not None and (not isinstance(idempotency_key, str) or not 1 <= len(idempotency_key) <= 256):
+            raise ValueError("idempotency_key must be a nonempty string of at most 256 characters")
+        operations = []
+        delete_vectors, delete_documents = list(delete_vectors), list(delete_documents)
+        vids, _ = ids_and_metadata(delete_vectors, len(delete_vectors))
+        dids, _ = ids_and_metadata(delete_documents, len(delete_documents))
+        if vids or dids:
+            operations.append({"kind": "delete", "vector_ids": vids, "document_ids": dids})
+        if vectors is not None:
+            if not isinstance(vectors, dict) or not set(vectors) <= {"ids", "vectors", "metadata"}:
+                raise ValueError("invalid vector transaction fields")
+            values = self._normalize(vector_batch(vectors["vectors"], self.dimension))
+            ids, metas = ids_and_metadata(vectors["ids"], len(values), vectors.get("metadata"))
+            operations.append({"kind": "vectors", "ids": ids, "vectors": values.tolist(), "metadata": metas})
+        if documents is not None:
+            if not isinstance(documents, dict) or not set(documents) <= {"ids", "texts", "metadata"}:
+                raise ValueError("invalid document transaction fields")
+            texts = list(documents["texts"])
+            ids, metas = ids_and_metadata(documents["ids"], len(texts), documents.get("metadata"))
+            if any(not isinstance(text, str) for text in texts):
+                raise ValueError("texts must be strings")
+            operations.append({"kind": "documents", "ids": ids, "texts": texts, "metadata": metas})
+        if not operations:
+            raise ValueError("transaction requires at least one operation")
+        digest = compute_checksum(journal.encode(operations))
+        if idempotency_key in self._idempotency:
+            existing = self._idempotency[idempotency_key]
+            if existing["digest"] != digest:
+                raise ValueError("idempotency key already belongs to a different intent")
+            return {"seq": existing["seq"], "replayed": True}
+        seq = self._record("transaction", {"operations": operations, "idempotency_key": idempotency_key, "digest": digest})
+        return {"seq": seq, "replayed": False}
 
     def delete(self, vector_ids=(), document_ids=()):
         vector_ids, document_ids = list(vector_ids), list(document_ids)
@@ -255,7 +315,7 @@ class Namespace:
         wal_checksum = self.storage.put_chunk(wal_key, applied, "wal")
         chunks.append({"key": wal_key, "checksum": wal_checksum, "size": len(applied), "type": "wal"})
         state = {"version": 2, "config": self._config(), "last_seq": self._last_seq,
-                 "wal_anchor": self._wal_head,
+                 "wal_anchor": self._wal_head, "idempotency": self._idempotency,
                  "trained": self._trained, "ivf_prefix": f"{prefix}/ivf", "bm25_prefix": f"{prefix}/bm25"}
         raw = json.dumps(state, allow_nan=False, sort_keys=True).encode()
         key = f"{prefix}/state.json"
