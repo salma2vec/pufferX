@@ -8,6 +8,7 @@ from pathlib import Path
 import json
 import tempfile
 import shutil
+import os
 
 from .io_formats import Manifest, compute_checksum
 
@@ -33,74 +34,66 @@ class ObjectStorageAdapter(ABC):
 
 
 class LocalObjectStorageAdapter(ObjectStorageAdapter):
-    """local filesystem adapter for dev/test"""
+    """Filesystem objects with atomic replacement and fresh disk reads."""
 
     def __init__(self, base_path: Optional[str] = None):
-        if base_path is None:
-            self.base_path = Path(tempfile.mkdtemp(prefix="pufferx_storage_"))
-        else:
-            self.base_path = Path(base_path)
-            self.base_path.mkdir(parents=True, exist_ok=True)
-        self._objects: Dict[str, bytes] = {}
+        self.base_path = Path(base_path) if base_path is not None else Path(tempfile.mkdtemp(prefix="pufferx_storage_"))
+        self.base_path.mkdir(parents=True, exist_ok=True)
+        self.base_path = self.base_path.resolve()
+
+    def _path(self, key):
+        if not isinstance(key, str) or not key or "\\" in key:
+            raise ValueError("Object keys must be nonempty relative paths")
+        path = Path(key)
+        if path.is_absolute() or any(part in (".", "..") for part in key.split("/")):
+            raise ValueError("Object key escapes its namespace")
+        result = (self.base_path / path).resolve()
+        if self.base_path not in result.parents:
+            raise ValueError("Object key escapes its storage root")
+        return result
 
     def put(self, key: str, data: bytes) -> str:
-        if not key:
-            raise ValueError("Key cannot be empty")
         if not isinstance(data, bytes):
             raise TypeError("Data must be bytes")
-
-        checksum = compute_checksum(data)
-        file_path = self.base_path / key
-
+        path = self._path(key)
+        path.parent.mkdir(parents=True, exist_ok=True)
+        fd, temporary = tempfile.mkstemp(prefix=".pufferx-", dir=path.parent)
         try:
-            file_path.parent.mkdir(parents=True, exist_ok=True)
-        except OSError as e:
-            raise OSError(f"Failed to create directory for {key}: {e}") from e
+            with os.fdopen(fd, "wb") as stream:
+                stream.write(data)
+                stream.flush()
+                os.fsync(stream.fileno())
+            os.replace(temporary, path)
+            # Persist the directory entry on platforms that support directory fsync.
+            if hasattr(os, "O_DIRECTORY"):
+                directory_fd = os.open(path.parent, os.O_RDONLY | os.O_DIRECTORY)
+                try:
+                    os.fsync(directory_fd)
+                finally:
+                    os.close(directory_fd)
+        finally:
+            if os.path.exists(temporary):
+                os.unlink(temporary)
+        return compute_checksum(data)
 
+    def get(self, key: str, range_start=None, range_end=None) -> bytes:
+        path = self._path(key)
         try:
-            file_path.write_bytes(data)
-        except OSError as e:
-            raise OSError(f"Failed to write {key}: {e}") from e
-
-        self._objects[key] = data
-        return checksum
-
-    def get(self, key: str, range_start: Optional[int] = None, range_end: Optional[int] = None) -> bytes:
-        if not key:
-            raise ValueError("Key cannot be empty")
-
-        if key not in self._objects:
-            file_path = self.base_path / key
-            if not file_path.exists():
-                raise KeyError(f"Object not found: {key}")
-            try:
-                data = file_path.read_bytes()
-            except OSError as e:
-                raise OSError(f"Failed to read {key}: {e}") from e
-            self._objects[key] = data
-        else:
-            data = self._objects[key]
-
-        if range_start is not None or range_end is not None:
-            start = max(0, range_start) if range_start is not None else 0
-            end = min(len(data), range_end) if range_end is not None else len(data)
-
-            if start >= end or start >= len(data):
-                return b""
-
-            return data[start:end]
-        return data
+            data = path.read_bytes()
+        except FileNotFoundError as error:
+            raise KeyError(f"Object not found: {key}") from error
+        start = max(0, range_start) if range_start is not None else 0
+        end = max(0, range_end) if range_end is not None else len(data)
+        return data[start:end]
 
     def exists(self, key: str) -> bool:
-        if key in self._objects:
-            return True
-        file_path = self.base_path / key
-        return file_path.exists()
+        return self._path(key).is_file()
 
     def list_keys(self, prefix: str) -> List[str]:
-        if prefix:
-            return [k for k in self._objects.keys() if k.startswith(prefix)]
-        return list(self._objects.keys())
+        return sorted(str(path.relative_to(self.base_path)).replace(os.sep, "/")
+                      for path in self.base_path.rglob("*") if path.is_file()
+                      and not path.name.startswith(".pufferx-")
+                      and str(path.relative_to(self.base_path)).replace(os.sep, "/").startswith(prefix))
 
 
 class LocalCache:
@@ -120,7 +113,8 @@ class LocalCache:
 
     def get(self, key: str) -> Optional[bytes]:
         if key in self._cache:
-            self._access_times[key] = time.time()
+            if self.eviction_policy == "lru":
+                self._access_times[key] = time.monotonic_ns()
             return self._cache[key]
         return None
 
@@ -131,6 +125,8 @@ class LocalCache:
             raise TypeError("Data must be bytes")
 
         data_size = len(data)
+        # Invalidate the previous value even if its replacement cannot be cached.
+        self.invalidate(key)
         if data_size > self.max_size_bytes:
             return False
 
@@ -148,7 +144,7 @@ class LocalCache:
             self._current_size -= len(self._cache[key])
 
         self._cache[key] = data
-        self._access_times[key] = time.time()
+        self._access_times[key] = time.monotonic_ns()
         self._current_size += data_size
         return True
 
@@ -197,7 +193,7 @@ class Storage:
     ):
         if not namespace or not isinstance(namespace, str):
             raise ValueError(f"Invalid namespace: {namespace}")
-        if "/" in namespace or "\\" in namespace:
+        if "/" in namespace or "\\" in namespace or namespace in (".", ".."):
             raise ValueError(f"Namespace cannot contain path separators: {namespace}")
 
         self.object_adapter = object_adapter
@@ -206,6 +202,8 @@ class Storage:
         self._manifest_cache: Optional[Manifest] = None
 
     def _make_key(self, key: str) -> str:
+        if not isinstance(key, str) or not key or key.startswith("/") or "\\" in key or any(part in (".", "..", "") for part in key.split("/")):
+            raise ValueError("Chunk keys must be relative paths without empty, dot or parent components")
         return f"{self.namespace}/{key}"
 
     def _manifest_key(self) -> str:
@@ -300,5 +298,16 @@ class Storage:
         return checksum
 
     def prefetch_range(self, chunk_key: str, num_adjacent_chunks: int = 3):
-        """placeholder for adaptive prefetching"""
-        pass
+        """Read the requested chunk and its next siblings in lexical key order."""
+        if not isinstance(num_adjacent_chunks, int) or num_adjacent_chunks < 0:
+            raise ValueError("num_adjacent_chunks must be nonnegative")
+        full_key = self._make_key(chunk_key)
+        prefix = full_key.rsplit("/", 1)[0] + "/"
+        keys = self.object_adapter.list_keys(prefix)
+        if full_key not in keys:
+            raise KeyError(chunk_key)
+        start = keys.index(full_key)
+        selected = keys[start:start + num_adjacent_chunks + 1]
+        for key in selected:
+            self.get_chunk(key[len(self.namespace) + 1:])
+        return selected

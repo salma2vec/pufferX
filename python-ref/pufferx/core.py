@@ -1,253 +1,267 @@
-"""server/namespace orchestration"""
-
-from typing import Optional, Dict, Any, List, Tuple
+"""Single-writer namespaces with journaled hot writes and immutable snapshots."""
+import copy
+import json
+import uuid
 import numpy as np
 
-from .storage import Storage, LocalObjectStorageAdapter
+from .storage import Storage, LocalObjectStorageAdapter, LocalCache
 from .ivf_index import IVFIndex
 from .spfresh_hotindex import SPFreshHotIndex
 from .bm25_index import BM25Index, SimpleTokenizer
-from .utils import l2_distance
+from .utils import l2_distance, cosine_distance
+from .io_formats import Manifest, compute_checksum
+from .validation import vector_batch, query_vector, ids_and_metadata, positive_int
 
 
 class Namespace:
-    """isolated search index: hot + cold indices"""
+    """An in-process vector + text namespace. Flushes are explicit and synchronous.
 
-    def __init__(
-        self,
-        name: str,
-        dimension: int,
-        storage: Storage,
-        nlist: int = 1024,
-        max_hot_vectors: int = 10000,
-        seed: Optional[int] = None,
-        use_cosine: bool = False,
-        bm25_k1: float = 1.2,
-        bm25_b: float = 0.75,
-        bm25_stopwords: Optional[set] = None,
-    ):
+    Successful add calls persist a WAL object before publishing in memory.
+    flush_hot_index() writes immutable chunks and publishes their manifest last.
+    A new Server over the same adapter restores the snapshot and replays the WAL.
+    One writer per namespace is required. There is no distributed locking.
+    """
+
+    def __init__(self, name, dimension, storage, nlist=1024, max_hot_vectors=10000,
+                 seed=None, use_cosine=False, bm25_k1=1.2, bm25_b=0.75, bm25_stopwords=None):
         self.name = name
-        self.dimension = dimension
         self.storage = storage
+        self.dimension = positive_int(dimension, "dimension")
+        self.nlist = positive_int(nlist, "nlist")
         self.seed = seed
-        self.use_cosine = use_cosine
-
-        self.ivf_index: Optional[IVFIndex] = None
-        self.hot_index = SPFreshHotIndex(dimension=dimension, max_hot_vectors=max_hot_vectors, seed=seed)
-        tokenizer = SimpleTokenizer(stopwords=bm25_stopwords) if bm25_stopwords is not None else None
-        self.bm25_index: Optional[BM25Index] = BM25Index(k1=bm25_k1, b=bm25_b, tokenizer=tokenizer)
-        self.nlist = nlist
+        self.use_cosine = bool(use_cosine)
+        self.hot_index = SPFreshHotIndex(self.dimension, max_hot_vectors, seed=seed)
+        self.bm25_index = BM25Index(bm25_k1, bm25_b, SimpleTokenizer(bm25_stopwords))
+        self.ivf_index = None
         self._trained = False
+        self._last_seq = 0
+        self._snapshot_seq = 0
+        self._journal = []
+        self._set_distance()
+        self._restore()
 
-    def add_vectors(
-        self,
-        vector_ids: List[int],
-        vectors: np.ndarray,
-        metadata: Optional[List[Dict[str, Any]]] = None,
-    ) -> None:
-        """add vectors to hot index"""
-        if len(vector_ids) != vectors.shape[0]:
-            raise ValueError(
-                f"vector_ids length {len(vector_ids)} != vectors.shape[0] {vectors.shape[0]}"
-            )
-        if vectors.shape[1] != self.dimension:
-            raise ValueError(
-                f"Vector dimension {vectors.shape[1]} != namespace dimension {self.dimension}"
-            )
-        if metadata is not None and len(metadata) != len(vector_ids):
-            raise ValueError(
-                f"metadata length {len(metadata)} != vector_ids length {len(vector_ids)}"
-            )
+    def _set_distance(self):
+        self.hot_index.distance_fn = cosine_distance if self.use_cosine else l2_distance
 
-        for i, vector_id in enumerate(vector_ids):
-            vec_meta = metadata[i] if metadata else {}
-            vec = vectors[i]
-            if self.use_cosine:
-                norm = np.linalg.norm(vec)
-                vec = vec / norm if norm > 0 else vec
-            if not self.hot_index.add_vector(vector_id, vec, vec_meta):
-                raise RuntimeError(
-                    f"Hot index full ({self.hot_index.max_hot_vectors} vectors). "
-                    "Call flush_hot_index() before adding more vectors."
-                )
+    def _config(self):
+        return {"dimension": self.dimension, "nlist": self.nlist, "seed": self.seed,
+                "max_hot_vectors": self.hot_index.max_hot_vectors, "use_cosine": self.use_cosine,
+                "bm25_k1": self.bm25_index.k1, "bm25_b": self.bm25_index.b,
+                "bm25_stopwords": sorted(self.bm25_index.tokenizer.stopwords)}
 
-    def search(
-        self,
-        query: np.ndarray,
-        k: int = 10,
-        nprobe: int = 16,
-        metadata_filter: Optional[Dict[str, Any]] = None,
-        text_query: Optional[str] = None,
-    ) -> List[Tuple[int, float, Dict[str, Any]]]:
-        """search vector (hot+cold) and optionally text; merge results (hot wins on dupes)"""
-        if query.shape != (self.dimension,):
-            raise ValueError(
-                f"Query shape {query.shape} != namespace dimension {self.dimension}"
-            )
-        if self.use_cosine:
-            qn = np.linalg.norm(query)
-            query = query / qn if qn > 0 else query
-        if k <= 0:
-            raise ValueError(f"k must be > 0, got {k}")
-        if k > 1000:
-            k = 1000
+    def _apply_config(self, config):
+        if config["dimension"] != self.dimension:
+            raise ValueError("Stored namespace dimension differs from requested dimension")
+        self.nlist = positive_int(config["nlist"], "stored nlist")
+        self.seed = config["seed"]
+        self.use_cosine = bool(config["use_cosine"])
+        self.hot_index = SPFreshHotIndex(self.dimension, config["max_hot_vectors"], seed=self.seed)
+        self.bm25_index = BM25Index(config["bm25_k1"], config["bm25_b"],
+                                    SimpleTokenizer(set(config["bm25_stopwords"])))
+        self._set_distance()
 
-        hot_results = self.hot_index.search(
-            query, k=min(k * 2, self.hot_index.max_hot_vectors), metadata_filter=metadata_filter
-        )
+    def _restore(self):
+        manifest = self.storage.get_manifest()
+        if manifest is not None:
+            if manifest.namespace != self.name:
+                raise ValueError("Manifest namespace mismatch")
+            states = manifest.find_chunks_by_type("namespace_state")
+            if len(states) != 1:
+                raise ValueError("Snapshot lacks namespace state; legacy snapshots require explicit migration")
+            for info in manifest.chunks:
+                raw = self.storage.get_chunk(info["key"])
+                if len(raw) != info["size"] or compute_checksum(raw) != info["checksum"]:
+                    raise ValueError(f"Corrupt snapshot chunk: {info['key']}")
+            state = json.loads(self.storage.get_chunk(states[0]["key"]))
+            if state.get("version") != 1:
+                raise ValueError("Unsupported namespace state version")
+            self._apply_config(state["config"])
+            self._last_seq = self._snapshot_seq = int(state["last_seq"])
+            self._trained = bool(state["trained"])
+            if self._trained:
+                self.ivf_index = IVFIndex(self.dimension, self.nlist, seed=self.seed)
+                ivf_chunks = [c for c in manifest.chunks if c["type"] in
+                              ("centroids", "ivf_list", "ivf_ids", "ivf_metadata")]
+                self.ivf_index.load_from_storage(self.storage, state["ivf_prefix"], {"chunks": ivf_chunks})
+            self.bm25_index.load_from_storage(self.storage, state["bm25_prefix"],
+                                              {"chunks": manifest.find_chunks_by_type("bm25_postings")})
+        try:
+            raw = self.storage.get_chunk("wal.json")
+        except KeyError:
+            return
+        wal = json.loads(raw)
+        if not isinstance(wal, dict) or wal.get("version") != 1 or not isinstance(wal.get("entries"), list):
+            raise ValueError("Invalid namespace WAL")
+        if manifest is None:
+            self._apply_config(wal["config"])
+        previous = 0
+        for entry in wal["entries"]:
+            seq = entry.get("seq")
+            if not isinstance(seq, int) or isinstance(seq, bool) or seq <= previous:
+                raise ValueError("WAL sequence is invalid")
+            previous = seq
+            if seq <= self._snapshot_seq:
+                continue
+            if seq != self._last_seq + 1:
+                raise ValueError("WAL has a sequence gap")
+            self._apply_entry(entry)
+            self._last_seq = seq
+            self._journal.append(entry)
 
-        cold_results = []
-        if self.ivf_index is not None and self._trained:
-            # adaptive nprobe escalation to reach candidate target
-            target_candidates = max(2000, k * 50)
-            nprobe_cap = min(max(1, nprobe), 32)
-            probe = min(nprobe_cap, 8)
-            while True:
-                results, scanned = self.ivf_index.search_with_stats(
-                    query, k=k * 2, nprobe=probe, metadata_filter=metadata_filter
-                )
-                cold_results = results
-                if scanned >= target_candidates or probe >= nprobe_cap:
-                    break
-                probe = min(nprobe_cap, probe * 2)
+    def _record(self, kind, payload):
+        entry = {"seq": self._last_seq + 1, "kind": kind, **payload}
+        entries = self._journal + [entry]
+        raw = json.dumps({"version": 1, "config": self._config(), "entries": entries},
+                         allow_nan=False, separators=(",", ":")).encode()
+        # Atomic replacement is the adapter's contract. Publish to memory only after success.
+        self.storage.put_chunk("wal.json", raw, "wal")
+        self._journal = entries
+        self._last_seq = entry["seq"]
+        self._apply_entry(entry)
 
-        # merge vector results: hot wins on duplicates
-        all_results = {}
-        for vid, dist, meta in hot_results:
-            all_results[vid] = (vid, dist, meta)
-        for vid, dist, meta in cold_results:
-            if vid not in all_results or dist < all_results[vid][1]:
-                all_results[vid] = (vid, dist, meta)
-
-        vector_sorted = sorted(all_results.values(), key=lambda x: x[1])
-
-        # optional text search with simple fusion (Reciprocal Rank Fusion)
-        if text_query and self.bm25_index is not None:
-            text_results = self.bm25_index.search(text_query, k=k * 4, metadata_filter=metadata_filter)
-            # build rank maps
-            rvec: Dict[int, int] = {vid: idx for idx, (vid, _, _) in enumerate(vector_sorted, start=1)}
-            rtxt: Dict[int, int] = {vid: idx for idx, (vid, _, _) in enumerate(text_results, start=1)}
-            # RRF score: sum 1/(k + rank)
-            k_rrf = 60
-            scores: Dict[int, float] = {}
-            metas: Dict[int, Dict[str, Any]] = {}
-            for vid, _, meta in vector_sorted:
-                scores[vid] = scores.get(vid, 0.0) + 1.0 / (k_rrf + rvec[vid])
-                metas[vid] = meta
-            for vid, _, meta in text_results:
-                scores[vid] = scores.get(vid, 0.0) + 1.0 / (k_rrf + rtxt[vid])
-                metas.setdefault(vid, meta)
-            fused = sorted(scores.items(), key=lambda x: x[1], reverse=True)
-            out: List[Tuple[int, float, Dict[str, Any]]] = []
-            for vid, s in fused[:k]:
-                out.append((vid, float(-s), metas.get(vid, {})))
-            return out
+    def _apply_entry(self, entry):
+        if entry["kind"] == "vectors":
+            values = vector_batch(entry["vectors"], self.dimension)
+            ids, metas = ids_and_metadata(entry["ids"], len(values), entry["metadata"])
+            if len(set(self.hot_index.vector_index) | set(ids)) > self.hot_index.max_hot_vectors:
+                raise ValueError("WAL exceeds configured hot-index capacity")
+            for vid, value, meta in zip(ids, values, metas):
+                if not self.hot_index.add_vector(vid, value, meta):
+                    raise RuntimeError("Hot-index capacity invariant violated")
+        elif entry["kind"] == "documents":
+            self.bm25_index.add_documents(entry["ids"], entry["texts"], entry["metadata"])
         else:
-            return vector_sorted[:k]
+            raise ValueError("Unknown WAL operation")
 
-    def train(self, vectors: np.ndarray, n_iter: int = 20):
-        """train ivf index"""
-        train_vectors = vectors
+    def _normalize(self, values):
         if self.use_cosine:
-            norms = np.linalg.norm(train_vectors, axis=1, keepdims=True)
-            norms[norms == 0] = 1.0
-            train_vectors = train_vectors / norms
-        self.ivf_index = IVFIndex(dimension=self.dimension, nlist=self.nlist, seed=self.seed)
-        self.ivf_index.train(train_vectors, n_iter=n_iter)
-        self._trained = True
+            norms = np.linalg.norm(values, axis=1, keepdims=True)
+            values = np.divide(values, norms, out=np.zeros_like(values), where=norms > 0)
+        return values
 
-    def add_documents(self, doc_ids: List[int], texts: List[str], metadata: Optional[List[Dict[str, Any]]] = None) -> None:
-        """add text documents to BM25 index"""
-        if self.bm25_index is None:
-            self.bm25_index = BM25Index()
-        self.bm25_index.add_documents(doc_ids, texts, metadata)
+    def add_vectors(self, vector_ids, vectors, metadata=None):
+        values = self._normalize(vector_batch(vectors, self.dimension))
+        ids, metas = ids_and_metadata(vector_ids, len(values), metadata)
+        if len(set(self.hot_index.vector_index) | set(ids)) > self.hot_index.max_hot_vectors:
+            raise RuntimeError("Hot index full. Flush before adding this batch.")
+        if ids:
+            self._record("vectors", {"ids": ids, "vectors": values.tolist(), "metadata": metas})
+
+    def add_documents(self, doc_ids, texts, metadata=None):
+        texts = list(texts)
+        ids, metas = ids_and_metadata(doc_ids, len(texts), metadata)
+        if any(not isinstance(text, str) for text in texts):
+            raise ValueError("texts must be strings")
+        if ids:
+            self._record("documents", {"ids": ids, "texts": texts, "metadata": metas})
+
+    def train(self, vectors, n_iter=20):
+        """Fit centroids only, then snapshot existing writes. Training rows are not inserted."""
+        values = self._normalize(vector_batch(vectors, self.dimension))
+        if self.ivf_index is not None and self.ivf_index._locations:
+            raise ValueError("Cannot retrain a populated cold index")
+        fitted = IVFIndex(self.dimension, self.nlist,
+                          cosine_distance if self.use_cosine else l2_distance, self.seed)
+        fitted.train(values, n_iter=n_iter)
+        previous = self.ivf_index, self._trained, self.nlist
+        self.ivf_index, self._trained, self.nlist = fitted, True, fitted.nlist
+        try:
+            self.flush_hot_index()
+        except Exception:
+            self.ivf_index, self._trained, self.nlist = previous
+            raise
+
+    def search(self, query, k=10, nprobe=16, metadata_filter=None, text_query=None):
+        query = query_vector(query, self.dimension)
+        k = positive_int(k, "k")
+        nprobe = positive_int(nprobe, "nprobe")
+        if metadata_filter is not None and not isinstance(metadata_filter, dict):
+            raise ValueError("metadata_filter must be a dictionary")
+        if self.use_cosine:
+            norm = np.linalg.norm(query)
+            query = query / norm if norm else query
+        hot = self.hot_index.search(query, k=k * 2, metadata_filter=metadata_filter)
+        cold = []
+        if self._trained:
+            # Clamp against the actual trained list count. Full probing remains available.
+            cap = min(nprobe, self.ivf_index.nlist)
+            probe = min(cap, 8)
+            while True:
+                cold, scanned = self.ivf_index.search_with_stats(
+                    query, k=k * 2, nprobe=probe, metadata_filter=metadata_filter,
+                    exclude_ids=self.hot_index.vector_index)
+                if scanned >= max(2000, k * 50) or probe >= cap:
+                    break
+                probe = min(cap, probe * 2)
+        # Exclude every overwritten cold ID, even when its hot metadata fails the filter.
+        rows = sorted(hot + cold, key=lambda row: (row[1], row[0]))
+        if not text_query:
+            return rows[:k]
+        text_rows = self.bm25_index.search(text_query, k=k * 4, metadata_filter=metadata_filter)
+        scores, metas = {}, {}
+        for ranking in (rows, text_rows):
+            for rank, (vid, _, meta) in enumerate(ranking, 1):
+                scores[vid] = scores.get(vid, 0.0) + 1.0 / (60 + rank)
+                metas.setdefault(vid, meta)
+        return [(vid, -score, copy.deepcopy(metas[vid]))
+                for vid, score in sorted(scores.items(), key=lambda row: (-row[1], row[0]))[:k]]
 
     def flush_hot_index(self):
-        """flush hot index: append hot vectors into cold IVF and persist; WAL for durability"""
-        wal_count, wal_size = self.hot_index.flush_wal_to_storage(self.storage, f"{self.name}/wal.json")
+        """Publish a durable cold snapshot. Failed writes leave the hot state and WAL intact."""
         batch = self.hot_index.get_flush_batch()
-        if batch and self.ivf_index is not None and self._trained:
-            vector_ids: List[int] = []
-            vectors = []
-            metadata_list: List[Dict[str, Any]] = []
-            for vid, vec, meta in batch:
-                vector_ids.append(int(vid))
-                vectors.append(vec)
-                metadata_list.append(meta or {})
-            import numpy as np
-            vectors_np = np.stack(vectors, axis=0) if vectors else None
-            if vectors_np is not None and vectors_np.size > 0:
-                self.ivf_index.add_vectors(vector_ids, vectors_np, metadata_list)
-                # persist updated IVF and record in manifest
-                ivf_meta = self.ivf_index.save_to_storage(self.storage, f"{self.name}/ivf")
-                self._update_manifest_from_chunks(ivf_meta.get("chunks", []))
+        if batch and not self._trained:
+            raise ValueError("Train the IVF index before flushing hot vectors")
+        candidate = copy.deepcopy(self.ivf_index)
+        if batch:
+            ids, vectors, metadata = zip(*batch)
+            candidate.add_vectors(list(ids), np.stack(vectors), list(metadata))
+        prefix = f"snapshots/{uuid.uuid4().hex}"
+        chunks = []
+        if candidate is not None:
+            chunks.extend(candidate.save_to_storage(self.storage, f"{prefix}/ivf")["chunks"])
+        chunks.extend(self.bm25_index.save_to_storage(self.storage, f"{prefix}/bm25")["chunks"])
+        # Keep the applied journal segment with its snapshot for inspection.
+        # It is immutable; replay uses the live WAL and the snapshot watermark.
+        applied = json.dumps({"version": 1, "through_seq": self._last_seq,
+                              "entries": self._journal}, allow_nan=False).encode()
+        wal_key = f"{prefix}/applied_wal.json"
+        wal_checksum = self.storage.put_chunk(wal_key, applied, "wal")
+        chunks.append({"key": wal_key, "checksum": wal_checksum, "size": len(applied), "type": "wal"})
+        state = {"version": 1, "config": self._config(), "last_seq": self._last_seq,
+                 "trained": self._trained, "ivf_prefix": f"{prefix}/ivf", "bm25_prefix": f"{prefix}/bm25"}
+        raw = json.dumps(state, allow_nan=False, sort_keys=True).encode()
+        key = f"{prefix}/state.json"
+        checksum = self.storage.put_chunk(key, raw, "namespace_state")
+        chunks.append({"key": key, "checksum": checksum, "size": len(raw), "type": "namespace_state"})
+        # The previous manifest remains usable until this final atomic publication.
+        self.storage.put_manifest(Manifest(self.name, chunks))
+        self.ivf_index = candidate
         self.hot_index.clear()
-        # record WAL segment in manifest
-        if wal_count > 0 and wal_size > 0:
-            self._update_manifest_from_chunks([{
-                "key": f"{self.name}/wal.json",
-                "checksum": "",  # unknown here
-                "size": wal_size,
-                "type": "wal",
-            }])
-
-    def _update_manifest_from_chunks(self, chunks: List[Dict[str, Any]]) -> None:
-        """extend manifest with provided chunk descriptors (best-effort)"""
-        from .io_formats import Manifest
-        manifest = self.storage.get_manifest()
-        if manifest is None:
-            manifest = Manifest(namespace=self.storage.namespace, chunks=[])
-        for c in chunks:
-            key = c.get("key")
-            checksum = c.get("checksum", "")
-            size = int(c.get("size", 1))
-            ctype = c.get("type", "unknown")
-            try:
-                manifest.add_chunk(key=key, checksum=checksum or "unknown", size=size if size > 0 else 1, chunk_type=ctype)
-            except Exception:
-                continue
-        self.storage.put_manifest(manifest)
+        self._snapshot_seq = self._last_seq
+        self._journal = []
+        # Old WAL entries are harmless: restore skips sequences included in the snapshot.
+        # The next write replaces them. Old snapshot objects await explicit future GC.
 
 
 class Server:
-    """manages multiple namespaces"""
+    """Owns one active writer per namespace within this process."""
+    def __init__(self, storage_adapter=None, cache_size_bytes=1024 * 1024 * 1024):
+        self.storage_adapter = storage_adapter or LocalObjectStorageAdapter()
+        self.cache = LocalCache(cache_size_bytes)
+        self.namespaces = {}
 
-    def __init__(self, storage_adapter=None, cache_size_bytes: int = 1024 * 1024 * 1024):
-        from .storage import LocalCache, LocalObjectStorageAdapter
-
-        if storage_adapter is None:
-            storage_adapter = LocalObjectStorageAdapter()
-        self.storage_adapter = storage_adapter
-        self.cache = LocalCache(max_size_bytes=cache_size_bytes)
-        self.namespaces: Dict[str, Namespace] = {}
-
-    def get_namespace(
-        self,
-        name: str,
-        dimension: int,
-        nlist: int = 1024,
-        max_hot_vectors: int = 10000,
-        seed: Optional[int] = None,
-    ) -> Namespace:
-        """get or create namespace"""
+    def get_namespace(self, name, dimension, nlist=1024, max_hot_vectors=10000, seed=None,
+                      use_cosine=False, bm25_k1=1.2, bm25_b=0.75, bm25_stopwords=None):
         if name not in self.namespaces:
-            storage = Storage(self.storage_adapter, self.cache, namespace=name)
             self.namespaces[name] = Namespace(
-                name=name,
-                dimension=dimension,
-                storage=storage,
-                nlist=nlist,
-                max_hot_vectors=max_hot_vectors,
-                seed=seed,
-            )
+                name, dimension, Storage(self.storage_adapter, self.cache, name), nlist,
+                max_hot_vectors, seed, use_cosine, bm25_k1, bm25_b, bm25_stopwords)
+        elif self.namespaces[name].dimension != dimension:
+            raise ValueError("Namespace already exists with a different dimension")
         return self.namespaces[name]
 
     def run_background_tasks(self):
-        """coarse background task runner: trigger flush based on simple heuristic.
-        More sophisticated scheduling will be added later.
-        """
-        for ns in self.namespaces.values():
-            stats = ns.hot_index.get_stats()
-            # flush when utilization > 0.8
-            if stats.get("utilization", 0.0) > 0.8 or stats.get("wal_entries", 0) > 0:
-                ns.flush_hot_index()
+        """Compatibility name for an explicit synchronous flush pass; no worker is started."""
+        for namespace in self.namespaces.values():
+            if namespace._journal and (namespace._trained or not namespace.hot_index.vector_index):
+                namespace.flush_hot_index()

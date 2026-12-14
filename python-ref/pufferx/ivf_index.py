@@ -1,284 +1,205 @@
-"""ivf index with kmeans++ clustering"""
-
+"""Inverted-file vector index with fitted centroids and explicit upserts."""
+import copy
+import json
 import numpy as np
-from typing import List, Tuple, Optional, Dict, Any, Callable
 from sklearn.cluster import KMeans
 
-from .utils import seeded_rng, l2_distance
-from .io_formats import ChunkHeader, serialize_vectors, deserialize_vectors
+from .utils import seeded_rng, l2_distance, cosine_distance
+from .io_formats import ChunkHeader, serialize_vectors, deserialize_vectors, compute_checksum
+from .validation import vector_batch, query_vector, ids_and_metadata, positive_int
 
 
 class IVFIndex:
-    """inverted file index: cluster vectors, probe top nprobe clusters"""
+    """Probe nearest centroids, then rank vectors in their inverted lists.
 
-    def __init__(
-        self,
-        dimension: int,
-        nlist: int = 1024,
-        distance_fn: Callable[[np.ndarray, np.ndarray], float] = l2_distance,
-        seed: Optional[int] = None,
-    ):
-        if dimension <= 0:
-            raise ValueError(f"dimension must be > 0, got {dimension}")
-        if nlist <= 0:
-            raise ValueError(f"nlist must be > 0, got {nlist}")
+    train() fits centroids only. add_vectors() inserts or replaces external IDs.
+    Distances are Euclidean L2 by default; cosine_distance is also supported.
+    """
 
-        self.dimension = dimension
-        self.nlist = nlist
+    def __init__(self, dimension, nlist=1024, distance_fn=l2_distance, seed=None):
+        self.dimension = positive_int(dimension, "dimension")
+        self.nlist = positive_int(nlist, "nlist")
         self.distance_fn = distance_fn
         self.seed = seed
         self.rng = seeded_rng(seed)
+        self.centroids = None
+        self.inverted_lists = {}
+        self.vector_metadata = {}
+        self._locations = {}
 
-        self.centroids: Optional[np.ndarray] = None
-        self.inverted_lists: Dict[int, List[Tuple[int, np.ndarray]]] = {}
-        self.vector_metadata: Dict[int, Dict[str, Any]] = {}
+    def _distances(self, query, points):
+        if self.distance_fn is l2_distance:
+            return np.linalg.norm(points - query, axis=1)
+        if self.distance_fn is cosine_distance:
+            qnorm = np.linalg.norm(query)
+            norms = np.linalg.norm(points, axis=1) * qnorm
+            similarity = np.divide(points @ query, norms, out=np.zeros(len(points)), where=norms > 0)
+            return 1 - np.clip(similarity, -1, 1)
+        return np.array([self.distance_fn(query, point) for point in points])
 
-    def _kmeans_plusplus_init(self, vectors: np.ndarray, n_clusters: int) -> np.ndarray:
-        """kmeans++ init: pick centroids far from each other"""
-        n_vectors, dim = vectors.shape
-        if n_clusters > n_vectors:
-            raise ValueError(f"n_clusters ({n_clusters}) > n_vectors ({n_vectors})")
-
-        centroids = np.zeros((n_clusters, dim), dtype=vectors.dtype)
-
-        # first centroid: random
-        first_idx = self.rng.integers(0, n_vectors)
-        centroids[0] = vectors[first_idx].copy()
-
-        # subsequent: sample with prob ~ distance^2 (favors far points)
-        for i in range(1, n_clusters):
-            distances = np.full(n_vectors, np.inf)
-
-            for j in range(n_vectors):
-                for k in range(i):
-                    dist = self.distance_fn(vectors[j], centroids[k])
-                    distances[j] = min(distances[j], dist)
-
-            probabilities = distances**2
-            sum_probs = probabilities.sum()
-            if sum_probs == 0:
-                idx = self.rng.integers(0, n_vectors)
+    def _kmeans_plusplus_init(self, vectors, n_clusters):
+        chosen = [int(self.rng.integers(len(vectors)))]
+        closest = self._distances(vectors[chosen[0]], vectors) ** 2
+        while len(chosen) < n_clusters:
+            total = float(closest.sum())
+            if total > 0:
+                idx = int(self.rng.choice(len(vectors), p=closest / total))
             else:
-                probabilities /= sum_probs
-                idx = self.rng.choice(n_vectors, p=probabilities)
+                remaining = np.setdiff1d(np.arange(len(vectors)), chosen)
+                idx = int(self.rng.choice(remaining))
+            chosen.append(idx)
+            closest = np.minimum(closest, self._distances(vectors[idx], vectors) ** 2)
+        return vectors[chosen].copy()
 
-            centroids[i] = vectors[idx].copy()
-
-        return centroids
-
-    def train(self, vectors: np.ndarray, n_iter: int = 20, init: str = "kmeans++") -> None:
-        """cluster vectors, build inverted lists"""
-        if vectors.size == 0:
-            raise ValueError("Cannot train on empty vector set")
-        if vectors.ndim != 2:
-            raise ValueError(f"vectors must be 2D array, got {vectors.ndim}D")
-
-        n_vectors, dim = vectors.shape
-        if dim != self.dimension:
-            raise ValueError(f"Vector dimension {dim} != expected {self.dimension}")
-        if n_vectors < self.nlist:
-            raise ValueError(
-                f"Need at least {self.nlist} vectors for {self.nlist} clusters, got {n_vectors}"
-            )
-
+    def train(self, vectors, n_iter=20, init="kmeans++"):
+        values = vector_batch(vectors, self.dimension)
+        positive_int(n_iter, "n_iter")
+        if not len(values):
+            raise ValueError("Cannot train on an empty vector set")
+        if self._locations:
+            raise ValueError("Cannot retrain a populated index")
+        nlist = min(self.nlist, len(values))
+        self.rng = seeded_rng(self.seed)
         if init == "kmeans++":
-            initial_centroids = self._kmeans_plusplus_init(vectors, self.nlist)
+            initial = self._kmeans_plusplus_init(values, nlist)
         elif init == "random":
-            indices = self.rng.choice(n_vectors, size=self.nlist, replace=False)
-            initial_centroids = vectors[indices].copy()
+            initial = values[self.rng.choice(len(values), nlist, replace=False)]
         else:
-            raise ValueError(f"Invalid init method: {init}, must be 'kmeans++' or 'random'")
+            raise ValueError("init must be 'kmeans++' or 'random'")
+        fitted = KMeans(n_clusters=nlist, init=initial, n_init=1,
+                        max_iter=n_iter, random_state=self.seed).fit(values)
+        self.centroids = fitted.cluster_centers_.astype(np.float32)
+        self.nlist = nlist
+        self.inverted_lists = {i: [] for i in range(nlist)}
+        self.vector_metadata = {}
+        self._locations = {}
 
-        try:
-            kmeans = KMeans(
-                n_clusters=self.nlist,
-                init=initial_centroids,
-                n_init=1,
-                max_iter=n_iter,
-                random_state=self.seed,
-            )
-            kmeans.fit(vectors)
-        except Exception as e:
-            raise RuntimeError(f"KMeans clustering failed: {e}") from e
-
-        self.centroids = kmeans.cluster_centers_.astype(vectors.dtype)
-
-        self.inverted_lists = {i: [] for i in range(self.nlist)}
-        labels = kmeans.labels_
-        for vector_id, label in enumerate(labels):
-            if label < 0 or label >= self.nlist:
-                continue
-            self.inverted_lists[label].append((vector_id, vectors[vector_id]))
-
-    def add_vectors(self, vector_ids: List[int], vectors: np.ndarray, metadata: Optional[List[Dict[str, Any]]] = None):
-        """add vectors to nearest cluster"""
+    def add_vectors(self, vector_ids, vectors, metadata=None):
         if self.centroids is None:
             raise ValueError("Index not trained. Call train() first.")
+        values = vector_batch(vectors, self.dimension)
+        ids, metas = ids_and_metadata(vector_ids, len(values), metadata)
+        assignments = [self._find_nearest_cluster(v) for v in values]
+        # Remove replaced IDs before insertion, including when their cluster changes.
+        replacing = set(ids)
+        for cid in {self._locations[i] for i in ids if i in self._locations}:
+            self.inverted_lists[cid] = [(i, v) for i, v in self.inverted_lists[cid] if i not in replacing]
+        for vid, vector, meta, cid in zip(ids, values, metas, assignments):
+            self.inverted_lists[cid].append((vid, vector.copy()))
+            self._locations[vid] = cid
+            self.vector_metadata[vid] = meta
 
-        n_vectors = len(vector_ids)
-        if vectors.shape[0] != n_vectors:
-            raise ValueError("Mismatch between vector_ids and vectors length")
-
-        for i, vector_id in enumerate(vector_ids):
-            vector = vectors[i]
-            nearest_cluster = self._find_nearest_cluster(vector)
-            self.inverted_lists[nearest_cluster].append((vector_id, vector))
-
-            if metadata:
-                self.vector_metadata[vector_id] = metadata[i]
-
-    def _find_nearest_cluster(self, vector: np.ndarray) -> int:
-        """linear scan to find nearest centroid"""
+    def _find_nearest_cluster(self, vector):
         if self.centroids is None:
             raise ValueError("Index not trained")
-        if vector.shape != (self.dimension,):
-            raise ValueError(
-                f"Vector shape {vector.shape} != expected ({self.dimension},)"
-            )
+        vector = query_vector(vector, self.dimension)
+        return int(np.argmin(self._distances(vector, self.centroids)))
 
-        distances = np.array([
-            self.distance_fn(vector, centroid) for centroid in self.centroids
-        ])
-        return int(np.argmin(distances))
+    def search(self, query, k=10, nprobe=16, metadata_filter=None):
+        return self.search_with_stats(query, k, nprobe, metadata_filter)[0]
 
-    def search(
-        self,
-        query: np.ndarray,
-        k: int = 10,
-        nprobe: int = 16,
-        metadata_filter: Optional[Dict[str, Any]] = None,
-    ) -> List[Tuple[int, float, Dict[str, Any]]]:
-        """search: probe top nprobe clusters, scan vectors"""
-        results, _ = self.search_with_stats(query, k=k, nprobe=nprobe, metadata_filter=metadata_filter)
-        return results
-
-    def search_with_stats(
-        self,
-        query: np.ndarray,
-        k: int = 10,
-        nprobe: int = 16,
-        metadata_filter: Optional[Dict[str, Any]] = None,
-    ) -> Tuple[List[Tuple[int, float, Dict[str, Any]]], int]:
-        """search with stats: returns (results, scanned_candidates)"""
+    def search_with_stats(self, query, k=10, nprobe=16, metadata_filter=None, exclude_ids=None):
         if self.centroids is None:
             raise ValueError("Index not trained. Call train() first.")
-        if query.shape != (self.dimension,):
-            raise ValueError(f"Query shape {query.shape} != expected ({self.dimension},)")
-        if k <= 0:
-            raise ValueError(f"k must be > 0, got {k}")
-        if nprobe <= 0 or nprobe > self.nlist:
-            raise ValueError(f"nprobe must be in [1, {self.nlist}], got {nprobe}")
-
-        # find nearest clusters
-        cluster_distances = [
-            (i, self.distance_fn(query, centroid))
-            for i, centroid in enumerate(self.centroids)
-        ]
-        cluster_distances.sort(key=lambda x: x[1])
-        clusters_to_probe = [cid for cid, _ in cluster_distances[:nprobe]]
-        
-        if not clusters_to_probe:
-            return [], 0
-
-        # scan vectors in probed clusters
-        candidates = []
-        for cluster_id in clusters_to_probe:
-            cluster_vectors = self.inverted_lists.get(cluster_id, [])
-            for vector_id, vector in cluster_vectors:
-                if metadata_filter:
-                    vec_meta = self.vector_metadata.get(vector_id, {})
-                    if not self._matches_filter(vec_meta, metadata_filter):
-                        continue
-
-                distance = self.distance_fn(query, vector)
-                candidates.append((vector_id, distance, self.vector_metadata.get(vector_id, {})))
-
-        candidates.sort(key=lambda x: x[1])
-        scanned = len(candidates)
+        query = query_vector(query, self.dimension)
+        k = positive_int(k, "k")
+        nprobe = min(positive_int(nprobe, "nprobe"), self.nlist)
+        if metadata_filter is not None and not isinstance(metadata_filter, dict):
+            raise ValueError("metadata_filter must be a dictionary")
+        excluded = set() if exclude_ids is None else set(exclude_ids)
+        cids = np.argsort(self._distances(query, self.centroids), kind="stable")[:nprobe]
+        candidates, scanned = [], 0
+        for cid in cids:
+            rows = self.inverted_lists[int(cid)]
+            scanned += len(rows)
+            eligible = [(vid, vec) for vid, vec in rows
+                        if vid not in excluded and self._matches_filter(self.vector_metadata.get(vid, {}), metadata_filter)]
+            if eligible:
+                distances = self._distances(query, np.stack([v for _, v in eligible]))
+                for (vid, _), distance in zip(eligible, distances):
+                    candidates.append((vid, float(distance), copy.deepcopy(self.vector_metadata.get(vid, {}))))
+        candidates.sort(key=lambda item: (item[1], item[0]))
         return candidates[:k], scanned
 
-    def _matches_filter(self, metadata: Dict[str, Any], filter_dict: Dict[str, Any]) -> bool:
-        """equality matching only for now"""
-        if not filter_dict:
-            return True
+    @staticmethod
+    def _matches_filter(metadata, filter_dict):
+        return all(key in metadata and metadata[key] == value for key, value in (filter_dict or {}).items())
 
-        for key, value in filter_dict.items():
-            if key not in metadata or metadata[key] != value:
-                return False
-        return True
-
-    def save_to_storage(self, storage, chunk_prefix: str) -> Dict[str, Any]:
-        """save centroids + inverted lists"""
+    def save_to_storage(self, storage, chunk_prefix):
         if self.centroids is None:
-            raise ValueError("Cannot save untrained index")
-
+            raise ValueError("Cannot save an untrained index")
+        metrics = {l2_distance: "l2", cosine_distance: "cosine"}
+        if self.distance_fn not in metrics:
+            raise ValueError("Persistence supports L2 and cosine distances only")
         chunks = []
-
-        centroids_data = serialize_vectors(self.centroids)
-        header = ChunkHeader("centroids", {"nlist": self.nlist, "dimension": self.dimension})
-        centroids_chunk = header.to_bytes() + centroids_data
-        checksum = storage.put_chunk(f"{chunk_prefix}/centroids", centroids_chunk, "centroids")
-        chunks.append({"key": f"{chunk_prefix}/centroids", "checksum": checksum, "type": "centroids", "size": len(centroids_chunk)})
-
-        for cluster_id, vectors_list in self.inverted_lists.items():
-            if not vectors_list:
+        def write(key, kind, metadata, payload):
+            data = ChunkHeader(kind, metadata).to_bytes() + payload
+            checksum = storage.put_chunk(key, data, kind)
+            chunks.append({"key": key, "checksum": checksum, "type": kind, "size": len(data)})
+        write(f"{chunk_prefix}/centroids", "centroids",
+              {"nlist": self.nlist, "dimension": self.dimension, "metric": metrics[self.distance_fn], "version": 2},
+              serialize_vectors(self.centroids))
+        for cid, rows in self.inverted_lists.items():
+            if not rows:
                 continue
-
-            vector_ids, vectors = zip(*vectors_list)
-            vector_array = np.array(vectors)
-
-            list_data = serialize_vectors(vector_array)
-            header = ChunkHeader("ivf_list", {"cluster_id": cluster_id, "count": len(vectors_list)})
-            list_chunk = header.to_bytes() + list_data
-
-            list_key = f"{chunk_prefix}/list_{cluster_id}"
-            checksum = storage.put_chunk(list_key, list_chunk, "ivf_list")
-            chunks.append({"key": list_key, "checksum": checksum, "type": "ivf_list", "size": len(list_chunk)})
-
-            # store vector ids as a parallel chunk (persist-vector-ids)
-            import json as _json
-            ids_payload = _json.dumps({"cluster_id": int(cluster_id), "ids": [int(i) for i in vector_ids]}).encode("utf-8")
-            ids_header = ChunkHeader("ivf_ids", {"cluster_id": cluster_id, "count": len(vector_ids)})
-            ids_chunk = ids_header.to_bytes() + ids_payload
-            ids_key = f"{chunk_prefix}/list_{cluster_id}_ids"
-            checksum_ids = storage.put_chunk(ids_key, ids_chunk, "ivf_ids")
-            chunks.append({"key": ids_key, "checksum": checksum_ids, "type": "ivf_ids", "size": len(ids_chunk)})
-
+            ids, values = zip(*rows)
+            write(f"{chunk_prefix}/list_{cid}", "ivf_list", {"cluster_id": cid, "count": len(rows)},
+                  serialize_vectors(np.stack(values)))
+            write(f"{chunk_prefix}/list_{cid}_ids", "ivf_ids", {"cluster_id": cid, "count": len(rows)},
+                  json.dumps({"cluster_id": cid, "ids": list(ids)}).encode())
+        write(f"{chunk_prefix}/metadata", "ivf_metadata", {},
+              json.dumps(self.vector_metadata, allow_nan=False).encode())
         return {"chunks": chunks}
 
-    def load_from_storage(self, storage, chunk_prefix: str, chunk_metadata: Dict[str, Any]):
-        """load index from storage"""
-        centroids_data = storage.get_chunk(f"{chunk_prefix}/centroids")
-        header, offset = ChunkHeader.from_bytes(centroids_data)
-        centroids = deserialize_vectors(centroids_data[offset:])
-        self.centroids = centroids
-        self.nlist = centroids.shape[0]
-
-        self.inverted_lists = {i: [] for i in range(self.nlist)}
-        # prepare ids mapping from optional ids chunks
-        ids_by_cluster: Dict[int, List[int]] = {}
-        for chunk_info in chunk_metadata["chunks"]:
-            if chunk_info["type"] == "ivf_ids":
-                raw = storage.get_chunk(chunk_info["key"])
-                ids_header, ids_offset = ChunkHeader.from_bytes(raw)
-                import json as _json
-                payload = _json.loads(raw[ids_offset:].decode("utf-8"))
-                cid = int(payload.get("cluster_id"))
-                ids_by_cluster[cid] = [int(x) for x in payload.get("ids", [])]
-
-        for chunk_info in chunk_metadata["chunks"]:
-            if chunk_info["type"] == "ivf_list":
-                list_data = storage.get_chunk(chunk_info["key"])
-                header, offset = ChunkHeader.from_bytes(list_data)
-                cluster_id = header.metadata["cluster_id"]
-                vectors = deserialize_vectors(list_data[offset:])
-
-                # load vector ids if available, else fall back to hashed ids
-                ids_for_cluster = ids_by_cluster.get(cluster_id)
-                if ids_for_cluster and len(ids_for_cluster) == vectors.shape[0]:
-                    for i, vector in enumerate(vectors):
-                        self.inverted_lists[cluster_id].append((int(ids_for_cluster[i]), vector))
-                else:
-                    for i, vector in enumerate(vectors):
-                        vector_id = hash((cluster_id, i))
-                        self.inverted_lists[cluster_id].append((vector_id, vector))
+    def load_from_storage(self, storage, chunk_prefix, chunk_metadata):
+        chunks = chunk_metadata["chunks"]
+        raw_by_key = {}
+        for info in chunks:
+            raw = storage.get_chunk(info["key"])
+            if len(raw) != info["size"] or compute_checksum(raw) != info["checksum"]:
+                raise ValueError(f"Corrupt IVF chunk: {info['key']}")
+            raw_by_key[info["key"]] = raw
+        key = f"{chunk_prefix}/centroids"
+        header, offset = ChunkHeader.from_bytes(raw_by_key[key])
+        if header.chunk_type != "centroids":
+            raise ValueError("Missing centroid header")
+        centroids = deserialize_vectors(raw_by_key[key][offset:]).copy()
+        if centroids.shape[1] != self.dimension or not np.all(np.isfinite(centroids)):
+            raise ValueError("Invalid centroid dimension or values")
+        metric = header.metadata.get("metric", "l2")
+        if metric not in ("l2", "cosine"):
+            raise ValueError("Unsupported saved distance metric")
+        lists = {i: [] for i in range(len(centroids))}
+        ids_by_cluster, metadata = {}, {}
+        for info in chunks:
+            raw = raw_by_key[info["key"]]
+            h, off = ChunkHeader.from_bytes(raw)
+            if h.chunk_type == "ivf_ids":
+                payload = json.loads(raw[off:])
+                ids_by_cluster[payload["cluster_id"]] = payload["ids"]
+            elif h.chunk_type == "ivf_metadata":
+                metadata = {int(i): m for i, m in json.loads(raw[off:]).items()}
+        locations = {}
+        for info in chunks:
+            if info["type"] != "ivf_list":
+                continue
+            raw = raw_by_key[info["key"]]
+            h, off = ChunkHeader.from_bytes(raw)
+            cid = h.metadata["cluster_id"]
+            if cid not in lists:
+                raise ValueError("Invalid cluster ID")
+            values = vector_batch(deserialize_vectors(raw[off:]), self.dimension)
+            if cid not in ids_by_cluster:
+                raise ValueError("Missing external-ID chunk; refusing to invent IDs")
+            ids, _ = ids_and_metadata(ids_by_cluster[cid], len(values))
+            for vid, vector in zip(ids, values):
+                if vid in locations:
+                    raise ValueError("Duplicate saved vector ID")
+                lists[cid].append((vid, vector))
+                locations[vid] = cid
+        if set(metadata) - set(locations):
+            raise ValueError("Metadata references an absent vector")
+        self.centroids, self.nlist = centroids, len(centroids)
+        self.distance_fn = l2_distance if metric == "l2" else cosine_distance
+        self.inverted_lists, self._locations = lists, locations
+        self.vector_metadata = {i: copy.deepcopy(metadata.get(i, {})) for i in locations}

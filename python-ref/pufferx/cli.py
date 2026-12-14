@@ -3,10 +3,15 @@ import numpy as np
 from pathlib import Path
 
 from .core import Server
+from .storage import LocalObjectStorageAdapter
+
+
+def _server(args):
+    return Server(LocalObjectStorageAdapter(args.storage))
 
 
 def cmd_train(args):
-    server = Server()
+    server = _server(args)
     ns = server.get_namespace(name=args.ns, dimension=args.dim, nlist=args.nlist, seed=args.seed)
     rng = np.random.RandomState(args.seed)
     base = rng.normal(0, 1, size=(args.n, args.dim)).astype(np.float32)
@@ -15,25 +20,27 @@ def cmd_train(args):
 
 
 def cmd_add_vectors(args):
-    server = Server()
+    server = _server(args)
     ns = server.get_namespace(name=args.ns, dimension=args.dim, nlist=args.nlist, seed=args.seed)
     rng = np.random.RandomState(args.seed)
     vecs = rng.normal(0, 1, size=(args.n, args.dim)).astype(np.float32)
-    ids = list(range(args.n))
+    ids = list(range(args.start_id, args.start_id + args.n))
     ns.add_vectors(ids, vecs, metadata=[{"id": i} for i in ids])
+    if ns._trained:
+        ns.flush_hot_index()
     print(f"added {args.n} vectors to {args.ns}")
 
 
 def cmd_add_docs(args):
-    server = Server()
+    server = _server(args)
     ns = server.get_namespace(name=args.ns, dimension=args.dim, nlist=args.nlist, seed=args.seed)
     docs = [f"document {i} quick brown fox {i%3}" for i in range(args.n)]
-    ns.add_documents(list(range(args.n)), docs)
+    ns.add_documents(list(range(args.start_id, args.start_id + args.n)), docs)
     print(f"added {args.n} docs to {args.ns}")
 
 
 def cmd_search(args):
-    server = Server()
+    server = _server(args)
     ns = server.get_namespace(name=args.ns, dimension=args.dim, nlist=args.nlist, seed=args.seed)
     rng = np.random.RandomState(args.seed)
     q = rng.normal(0, 1, size=(args.dim,)).astype(np.float32)
@@ -44,6 +51,7 @@ def cmd_search(args):
 
 def main():
     p = argparse.ArgumentParser(prog="pufferx", description="PufferX demo CLI")
+    p.add_argument("--storage", default=".pufferx", help="Persistent local object directory")
     sub = p.add_subparsers(dest="cmd", required=True)
 
     pt = sub.add_parser("train")
@@ -60,6 +68,7 @@ def main():
     pav.add_argument("--dim", type=int, required=True)
     pav.add_argument("--nlist", type=int, default=512)
     pav.add_argument("--n", type=int, default=100)
+    pav.add_argument("--start-id", type=int, default=0)
     pav.add_argument("--seed", type=int, default=42)
     pav.set_defaults(func=cmd_add_vectors)
 
@@ -68,6 +77,7 @@ def main():
     pad.add_argument("--dim", type=int, required=True)
     pad.add_argument("--nlist", type=int, default=512)
     pad.add_argument("--n", type=int, default=200)
+    pad.add_argument("--start-id", type=int, default=0)
     pad.add_argument("--seed", type=int, default=42)
     pad.set_defaults(func=cmd_add_docs)
 

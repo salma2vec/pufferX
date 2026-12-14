@@ -1,23 +1,27 @@
+"""Reproducible hot/cold search and fresh-process-style reopening."""
+import tempfile
 import numpy as np
 from pufferx.core import Server
+from pufferx.storage import LocalObjectStorageAdapter
 
 
 def main():
-    server = Server()
-    ns = server.get_namespace(name="quickstart", dimension=64, nlist=256, seed=42)
-
-    base = np.random.RandomState(42).normal(0, 1, size=(2000, 64)).astype(np.float32)
-    ns.train(base, n_iter=8)
-
-    ids = list(range(100))
-    ns.add_vectors(ids, base[:100], metadata=[{"tag": "hot"} for _ in ids])
-
-    docs = [f"document {i} quick brown fox {i%3}" for i in range(100)]
-    ns.add_documents(list(range(100)), docs)
-
-    q = base[0]
-    res = ns.search(q, k=5, nprobe=8, text_query="quick fox")
-    print(res)
+    values = np.random.default_rng(42).normal(size=(100, 8)).astype("float32")
+    ids = list(range(1000, 1100))
+    with tempfile.TemporaryDirectory() as path:
+        namespace = Server(LocalObjectStorageAdapter(path)).get_namespace("demo", 8, nlist=8, seed=42)
+        namespace.train(values)
+        namespace.add_vectors(ids, values, [{"group": i % 2} for i in ids])
+        namespace.add_documents(ids, [f"document {i} telescope calibration" for i in ids])
+        before = namespace.search(values[0], k=5, nprobe=8, text_query="calibration")
+        namespace.flush_hot_index()
+        restored = Server(LocalObjectStorageAdapter(path)).get_namespace("demo", 8)
+        assert restored.search(values[0], k=5, nprobe=8, text_query="calibration") == before
+        restored.add_vectors([1000], np.zeros((1, 8)), [{"updated": True}])
+        recovered = Server(LocalObjectStorageAdapter(path)).get_namespace("demo", 8)
+        assert recovered.search(np.zeros(8), k=1)[0] == (1000, 0.0, {"updated": True})
+        print("100 external IDs, hybrid search, flush, reopen and unflushed update replay verified.")
+        print(before)
 
 
 if __name__ == "__main__":

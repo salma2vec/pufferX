@@ -38,6 +38,7 @@ def test_ivf_add_vectors(synthetic_dataset):
     vectors = synthetic_dataset
     index = IVFIndex(dimension=vectors.shape[1], nlist=16, seed=42)
     index.train(vectors[:800], n_iter=10)
+    index.add_vectors(list(range(800)), vectors[:800])
 
     # Add remaining vectors
     vector_ids = list(range(800, 1000))
@@ -53,6 +54,7 @@ def test_ivf_recall_against_brute_force(synthetic_dataset):
     vectors = synthetic_dataset
     index = IVFIndex(dimension=vectors.shape[1], nlist=16, seed=42)
     index.train(vectors, n_iter=10)
+    index.add_vectors(list(range(len(vectors))), vectors)
 
     # Test with multiple queries
     seed = 42

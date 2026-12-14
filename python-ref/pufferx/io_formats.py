@@ -88,6 +88,8 @@ class ChunkHeader:
         if "metadata" not in header_dict:
             raise ValueError("Missing 'metadata' in header")
 
+        if header_dict.get("version") != cls.VERSION:
+            raise ValueError("Unsupported chunk header version")
         header = cls(header_dict["chunk_type"], header_dict["metadata"])
         return header, total_header_size
 
@@ -231,7 +233,7 @@ def deserialize_vectors(data: bytes, dtype: np.dtype = np.float32) -> np.ndarray
     vectors_size = int(np.prod(shape)) * itemsize
     expected_size = SHAPE_SIZE_BYTES + vectors_size
 
-    if len(data) < expected_size:
+    if len(data) != expected_size:
         raise ValueError(
             f"Incomplete vector data: need {expected_size} bytes, got {len(data)}"
         )

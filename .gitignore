@@ -2,3 +2,9 @@ __pycache__/
 *.pyc
 *.pyo
 .pytest_cache/
+build/
+dist/
+*.egg-info/
+.pufferx/
+demo-storage/
+cli-data/

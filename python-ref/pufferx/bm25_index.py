@@ -6,13 +6,15 @@ from typing import Dict, List, Tuple, Optional, Iterable, Any, Set
 from collections import defaultdict, Counter
 
 from .io_formats import ChunkHeader
+from .validation import ids_and_metadata
+import copy
 
 
 class SimpleTokenizer:
     """very simple unicode-aware tokenizer with lowercasing and stopword removal"""
 
     def __init__(self, stopwords: Optional[Set[str]] = None):
-        self.stopwords = stopwords or {
+        self.stopwords = set(stopwords) if stopwords is not None else {
             "a",
             "an",
             "the",
@@ -93,13 +95,23 @@ class BM25Index:
         self._metadata: Dict[int, Dict[str, Any]] = {}
 
     def add_documents(self, doc_ids: List[int], texts: List[str], metadata: Optional[List[Dict[str, Any]]] = None) -> None:
+        texts = list(texts)
+        doc_ids, metadata = ids_and_metadata(doc_ids, len(texts), metadata)
+        if any(not isinstance(text, str) for text in texts):
+            raise ValueError("texts must be strings")
         if len(doc_ids) != len(texts):
             raise ValueError("doc_ids and texts length mismatch")
         if metadata is not None and len(metadata) != len(doc_ids):
             raise ValueError("metadata length mismatch")
 
         for i, doc_id in enumerate(doc_ids):
+            # Upsert replaces all old terms, including when the new document is empty.
+            for term in list(self.postings):
+                self.postings[term].pop(doc_id, None)
+                if not self.postings[term]:
+                    del self.postings[term]
             tokens = self.tokenizer.tokenize(texts[i])
+            self._metadata[doc_id] = metadata[i]
             if not tokens:
                 self.doc_len[doc_id] = 0
                 if metadata:
@@ -151,10 +163,10 @@ class BM25Index:
                 score = idf * (tf * (self.k1 + 1)) / (denom if denom > 0 else 1.0)
                 scores[doc_id] += score
 
-        ranked = sorted(scores.items(), key=lambda x: x[1], reverse=True)
+        ranked = sorted(scores.items(), key=lambda x: (-x[1], x[0]))
         results: List[Tuple[int, float, Dict[str, Any]]] = []
         for doc_id, score in ranked[:k]:
-            results.append((doc_id, float(score), self._metadata.get(doc_id, {})))
+            results.append((doc_id, float(score), copy.deepcopy(self._metadata.get(doc_id, {}))))
         return results
 
     def _matches_filter(self, metadata: Dict[str, Any], filter_dict: Dict[str, Any]) -> bool:
@@ -168,6 +180,9 @@ class BM25Index:
     def save_to_storage(self, storage, chunk_prefix: str) -> Dict[str, Any]:
         """Serialize BM25 index to a single postings chunk under prefix."""
         payload = {
+            "k1": self.k1,
+            "b": self.b,
+            "stopwords": sorted(self.tokenizer.stopwords),
             "doc_len": self.doc_len,
             "df": self.df,
             "N": self.N,
@@ -175,7 +190,7 @@ class BM25Index:
             "postings": {t: list(d.items()) for t, d in self.postings.items()},
             "metadata": self._metadata,
         }
-        data_bytes = json.dumps(payload).encode("utf-8")
+        data_bytes = json.dumps(payload, allow_nan=False).encode("utf-8")
         header = ChunkHeader("bm25_postings", {"version": 1})
         chunk = header.to_bytes() + data_bytes
         key = f"{chunk_prefix}/bm25_postings.json"
@@ -198,6 +213,9 @@ class BM25Index:
             raise ValueError(f"Unexpected chunk type: {header.chunk_type}")
 
         payload = json.loads(raw[offset:].decode("utf-8"))
+        self.k1 = float(payload.get("k1", self.k1))
+        self.b = float(payload.get("b", self.b))
+        self.tokenizer = SimpleTokenizer(set(payload.get("stopwords", self.tokenizer.stopwords)))
         self.doc_len = {int(k): int(v) for k, v in payload.get("doc_len", {}).items()}
         self.df = {str(k): int(v) for k, v in payload.get("df", {}).items()}
         self.N = int(payload.get("N", 0))
