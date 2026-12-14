@@ -95,6 +95,20 @@ class LocalObjectStorageAdapter(ObjectStorageAdapter):
                       and not path.name.startswith(".pufferx-")
                       and str(path.relative_to(self.base_path)).replace(os.sep, "/").startswith(prefix))
 
+    def delete(self, key):
+        path = self._path(key)
+        try:
+            path.unlink()
+        except FileNotFoundError:
+            return False
+        if hasattr(os, "O_DIRECTORY"):
+            fd = os.open(path.parent, os.O_RDONLY | os.O_DIRECTORY)
+            try:
+                os.fsync(fd)
+            finally:
+                os.close(fd)
+        return True
+
 
 class LocalCache:
     """lru/fifo cache with size limit"""

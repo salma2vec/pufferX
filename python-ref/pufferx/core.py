@@ -358,6 +358,23 @@ class Namespace:
         # Old WAL entries are harmless: restore skips sequences included in the snapshot.
         # The next write replaces them. Old snapshot objects await explicit future GC.
 
+    @writing
+    def garbage_plan(self):
+        from .maintenance import plan_gc
+        return plan_gc(self)
+
+    @writing
+    def collect_garbage(self, plan):
+        from .maintenance import apply_gc
+        return apply_gc(self, plan)
+
+    @writing
+    def compact(self):
+        """Merge current hot changes into a new immutable snapshot; no implicit GC."""
+        self.flush_hot_index()
+        return {"snapshot": self._snapshot_manifest_key, "through_seq": self._snapshot_seq,
+                "garbage": self.garbage_plan()}
+
     def list_snapshots(self):
         from .snapshots import read_pins
         return copy.deepcopy(read_pins(self.storage))
