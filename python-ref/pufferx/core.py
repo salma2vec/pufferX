@@ -4,6 +4,7 @@ import json
 import uuid
 import numpy as np
 
+from . import journal
 from .storage import Storage, LocalObjectStorageAdapter, LocalCache
 from .ivf_index import IVFIndex
 from .spfresh_hotindex import SPFreshHotIndex
@@ -37,6 +38,8 @@ class Namespace:
         self._last_seq = 0
         self._snapshot_seq = 0
         self._journal = []
+        self._wal_head = None
+        self._snapshot_anchor = None
         self._set_distance()
         self._restore()
 
@@ -73,10 +76,11 @@ class Namespace:
                 if len(raw) != info["size"] or compute_checksum(raw) != info["checksum"]:
                     raise ValueError(f"Corrupt snapshot chunk: {info['key']}")
             state = json.loads(self.storage.get_chunk(states[0]["key"]))
-            if state.get("version") != 1:
+            if state.get("version") not in (1, 2):
                 raise ValueError("Unsupported namespace state version")
             self._apply_config(state["config"])
             self._last_seq = self._snapshot_seq = int(state["last_seq"])
+            self._snapshot_anchor = state.get("wal_anchor")
             self._trained = bool(state["trained"])
             if self._trained:
                 self.ivf_index = IVFIndex(self.dimension, self.nlist, seed=self.seed)
@@ -85,6 +89,17 @@ class Namespace:
                 self.ivf_index.load_from_storage(self.storage, state["ivf_prefix"], {"chunks": ivf_chunks})
             self.bm25_index.load_from_storage(self.storage, state["bm25_prefix"],
                                               {"chunks": manifest.find_chunks_by_type("bm25_postings")})
+        head = journal.read_head(self.storage)
+        if head is not None:
+            if manifest is None:
+                self._apply_config(head["config"])
+            entries, _ = journal.replay(self.storage, head, self._snapshot_seq, self._snapshot_anchor)
+            for entry in entries:
+                self._apply_entry(entry)
+                self._last_seq = entry["seq"]
+                self._journal.append(entry)
+            self._wal_head = head["pointer"]
+            return
         try:
             raw = self.storage.get_chunk("wal.json")
         except KeyError:
@@ -110,12 +125,12 @@ class Namespace:
 
     def _record(self, kind, payload):
         entry = {"seq": self._last_seq + 1, "kind": kind, **payload}
-        entries = self._journal + [entry]
-        raw = json.dumps({"version": 1, "config": self._config(), "entries": entries},
-                         allow_nan=False, separators=(",", ":")).encode()
-        # Atomic replacement is the adapter's contract. Publish to memory only after success.
-        self.storage.put_chunk("wal.json", raw, "wal")
-        self._journal = entries
+        # Legacy unflushed entries migrate into an immutable chain before the
+        # single pointer publication. A failed migration leaves v1 authoritative.
+        entries = self._journal + [entry] if self._wal_head is None else [entry]
+        head = journal.publish(self.storage, entries, self._wal_head, self._config())
+        self._wal_head = head
+        self._journal.append(entry)
         self._last_seq = entry["seq"]
         self._apply_entry(entry)
 
@@ -227,7 +242,8 @@ class Namespace:
         wal_key = f"{prefix}/applied_wal.json"
         wal_checksum = self.storage.put_chunk(wal_key, applied, "wal")
         chunks.append({"key": wal_key, "checksum": wal_checksum, "size": len(applied), "type": "wal"})
-        state = {"version": 1, "config": self._config(), "last_seq": self._last_seq,
+        state = {"version": 2, "config": self._config(), "last_seq": self._last_seq,
+                 "wal_anchor": self._wal_head,
                  "trained": self._trained, "ivf_prefix": f"{prefix}/ivf", "bm25_prefix": f"{prefix}/bm25"}
         raw = json.dumps(state, allow_nan=False, sort_keys=True).encode()
         key = f"{prefix}/state.json"
@@ -238,6 +254,7 @@ class Namespace:
         self.ivf_index = candidate
         self.hot_index.clear()
         self._snapshot_seq = self._last_seq
+        self._snapshot_anchor = self._wal_head
         self._journal = []
         # Old WAL entries are harmless: restore skips sequences included in the snapshot.
         # The next write replaces them. Old snapshot objects await explicit future GC.
